@@ -1,0 +1,98 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rally-X - desensamblado comentado</title>
+<style>
+:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
+  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;
+  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}
+:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;
+  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;
+  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;
+  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.w{max-width:1120px;margin:0 auto}
+.n{max-width:68ch}
+h1,h2,h3,h4{font-weight:400;text-wrap:balance}
+a{color:var(--cyan)}
+img{image-rendering:pixelated;max-width:100%;height:auto;display:block}
+header.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;
+  padding:4rem 0 2rem;text-align:center}
+header.top img{width:min(100%,642px)}
+.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}
+.claim b{color:var(--tinta);font-weight:400}
+.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);
+  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}
+.ficha b{color:var(--rojo);font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+nav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}
+nav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}
+nav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);
+  margin-bottom:1rem}
+section{margin-top:4.5rem;scroll-margin-top:1rem}
+section>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;
+  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}
+.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.cifra{background:var(--panel);padding:1.1rem}
+.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;
+  font-variant-numeric:tabular-nums;line-height:1.2}
+.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}
+.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}
+.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}
+.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}
+.hall p{margin:0 0 1rem}
+pre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;
+  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}
+.par{display:grid;gap:1.25rem;grid-template-columns:1fr}
+@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}
+.par figure{margin:0}
+table{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;
+  overflow-x:auto}
+th,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}
+th{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+td.num{font-variant-numeric:tabular-nums;color:var(--oro)}
+.nivel{margin-top:2rem}
+.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}
+.nivel em{color:var(--cyan);font-style:normal}
+.sep{color:var(--suave);margin:0 .6rem}
+.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}
+.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;
+  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}
+.dir{font-variant-numeric:tabular-nums;color:var(--verde)}
+footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
+  color:var(--suave);font-size:12px}
+
+/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un
+   100% mal leido hace mas dano que no ponerlo. */
+.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;
+  padding:1rem 1.2rem;max-width:900px;border-radius:4px}
+.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}
+.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.5rem;margin:1.5rem 0}
+.galeria figure{margin:0}
+.galeria img{width:100%;height:auto;image-rendering:pixelated;
+  border:1px solid var(--linea);border-radius:3px}
+.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
+audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
+</style>
+<header class="top">
+  <img src="data:image/png;base64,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" alt="Rally-X">
+  <p class="claim">Un coche azul, diez banderas escondidas en un laberinto de 32 x 56 casillas, siete veces m&aacute;s alto que la pantalla, coches rojos que lo persiguen y una nube de humo para quit&aacute;rselos de encima. El cartucho entero, 16 KB, desmontado y comentado: un guion que es una corrutina, dos p&aacute;ginas de VRAM que se turnan, un laberinto guardado a un bit por casilla que se dibuja con 16 formas, una carretera que se desliza p&iacute;xel a p&iacute;xel reescribiendo sus patrones, un fin de ronda en eco y un cero que cae en el sitio equivocado. Todas las im&aacute;genes y los sonidos salen de leer la ROM o de ejecutarla.</p>
+  <p class="ficha">Namcot - <b>(c) 1984</b> (recreativa de Namco, 1980) - Cartucho de <b>16 KB</b> - <b>MSX</b> - Volcado <b>fc7212c6...</b></p>
+</header>
+<p class="ficha" style="border:1px solid var(--oro);padding:.8em 1em;margin:1.5em 0">
+<b>Aqu&iacute; no hay capturas.</b> Cada imagen sale de <b>leer la ROM</b> o de <b>ejecutarla</b> en un Z80 escrito en Python; los gr&aacute;ficos, los laberintos, los textos y las melod&iacute;as le&iacute;dos de la ROM, cotejados con el cartucho en marcha.</p>
+<nav><a href="LA-PARTIDA.html">La partida</a><a href="LOS-LABERINTOS.html">Los laberintos</a><a href="LOS-DIBUJOS.html">Los dibujos</a><a href="LOS-TEXTOS.html">Los textos</a><a href="EL-SONIDO.html">El sonido</a><span style="opacity:.35">|</span><a href="SECRETOS-Y-FALLOS.html">Secretos y fallos</a><span style="opacity:.35">|</span><a href="POR-DENTRO.html">Por dentro</a><a href="../" style="margin-left:auto;color:var(--oro)">In English</a></nav>
+<section id="numbers">
+  <h2>El cartucho en cifras</h2>
+  <div class="cifras"><div class="cifra"><b>100 %</b><span>del binario explicado</span></div><div class="cifra"><b>362</b><span>rutinas y etiquetas</span></div><div class="cifra"><b>46,3 %</b><span>del listado comentado</span></div><div class="cifra"><b>7.362</b><span>bytes de código</span></div><div class="cifra"><b>9.022</b><span>bytes de datos</span></div><div class="cifra"><b>0</b><span>bytes sin identificar</span></div></div>
+</section>
+<section id="pages"><h2>Lo que hay dentro</h2><div class="hall"><h3>El juego</h3><ul><li><a href="LA-PARTIDA.html">La partida</a>: los mandos, una partida jugada en nuestro emulador, los coches rojos, el humo, las banderas, la gasolina y las rondas.</li><li><a href="LOS-LABERINTOS.html">Los laberintos</a>: los cuatro laberintos dibujados desde la ROM, un bit por casilla, las 16 formas, el desplazamiento fino y el radar.</li><li><a href="LOS-DIBUJOS.html">Los dibujos</a>: los sprites con sus colores, el coche girado al encender y los juegos de caracteres.</li><li><a href="LOS-TEXTOS.html">Los textos</a>: todos los textos de la ROM, traducidos.</li><li><a href="EL-SONIDO.html">El sonido</a>: las doce piezas, en MP3, y el motor que las toca.</li></ul></div><div class="hall"><h3>Curiosidades</h3><ul><li><a href="SECRETOS-Y-FALLOS.html">Secretos y fallos</a>: un cero en el byte equivocado, un canal dos cuadros corto, un choque que borra la racha, c&oacute;digo cargado como gr&aacute;ficos.</li></ul></div><div class="hall"><h3>Por dentro</h3><ul><li><a href="POR-DENTRO.html">Por dentro</a>: rehacer la ROM, la corrutina, el cuadro, las dos p&aacute;ginas, la RAM y las herramientas.</li></ul></div></section>
+<footer><p>Esto es trabajo de documentación y preservación: el código y los gráficos siguen siendo de sus autores y de Namcot, y la imagen del cartucho no se distribuye.</p></footer>

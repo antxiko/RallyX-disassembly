@@ -1,0 +1,1973 @@
+D 0x4000 0x4024 cabecera  Cabecera del cartucho: AB, INIT 0x4024, y el nombre
+B 0x4373 ===== EL GUION: TITULO, RONDAS, CHOQUE Y GAME OVER =====
+L 0x4373 guion  El guion empieza: record 20.000 (0xE081, BCD), puntos a 0
+L 0x4384 titulo  El titulo: fuera de partida (0xE080 = 0), pantalla apagada, la pantalla del titulo; espera un boton (A, B o espacio) y empieza la partida
+C 0x4394 0 = pulsado: los bits 4, 5 y 7
+L 0x439D partida  Partida nueva: ronda 0, vidas extra dadas 0, puntos 0, en partida, 2 vidas de reserva (0xE0B5); suena la musica de la salida (0xE520) y espera a que acabe; las dos paginas en blanco
+L 0x43DD ronda  Ronda nueva: 0xE0B0 + 1 (tras la 255, la 240); la VRAM de la ronda, sus datos (0x71AF), las rocas y las banderas en sitios al azar; 0xE0B7 = 1 para que la gasolina gaste al primer paso
+C 0x43EE las nubes: la siguiente sera la de 0xE400
+L 0x4405 vuelta  Empieza (o vuelve a empezar tras un choque) la ronda: los coches rojos en su sitio, banderas y rocas a pantalla, el coche abajo mirando arriba; sin bandera doble, la cuenta de banderas cogidas 0xE0AC a 0 (las cogidas siguen cogidas), gasolina llena (60), sin humo
+C 0x441E tras un choque, la siguiente bandera vuelve a valer 100
+C 0x4424 0xE0B8 = 1 (decimas), 0xE0B9 = 60: el deposito lleno
+C 0x442A los colores de 0x079C/0x079D a 0xA1: la gasolina sin alarma
+C 0x443A "ROUND" y la ronda (99 como mucho) en dos cifras, a la fila 23 de la derecha
+C 0x445F el rotulo de la gasolina, fila 5
+C 0x448F las nubes, el rumbo, el dibujo del coche y el humo a cero
+C 0x44AB ronda de desafio (bits 0 y 1 de la ronda a 1: la 3, la 7...): su explicacion y su melodia
+L 0x44C5 paso  Un paso de la partida (cada dos cuadros): marcador, coche, mapa, coches rojos, rocas, banderas, nubes, humo y gasolina; luego mira si la ronda se acabo, si se cogio la L o si hubo choque
+C 0x44C8 los patrones que se ven son los que se escribieron en el paso anterior (0x4E0C escribe en la otra mitad)
+C 0x44CE la musica de la ronda suena
+L 0x4502 choque  Un choque: la musica para, suena el choque (0xE562); el coche del jugador (el primer sprite) pasa al cartel BANG (dibujo 0x44) en rojo; a los 20 pasos se quitan los demas sprites; a los 40, una vida menos y otra vez la ronda (o la siguiente si era de desafio); sin vidas, GAME OVER
+C 0x450D el sprite 0 es el coche: el cartel BANG (dibujo 0x44), color 8
+C 0x451D la lista de sprites acaba tras el coche
+C 0x4536 en una ronda de desafio, un choque la acaba: a la siguiente
+L 0x4542 game_over  GAME OVER: dos sprites (0x455D) durante 80 pasos, y al titulo (el record se queda)
+L 0x4566 ronda_acabada  Las 10 banderas cogidas: la musica de la ronda para, suena la del fin (0xE530) y, al acabar, la gasolina que queda se cuenta: 10 puntos cada 4, 3, 2 o 1 decimas (rondas 1-3, 4-7, 8-11, 12 en adelante), con la escala sonando a ratos (0xE551); con el deposito vacio, ronda nueva
+C 0x457D cuantas decimas por cada 10 puntos, segun la ronda
+L 0x45A9 cuenta_4  4 decimas de gasolina por 10 puntos
+L 0x45BB cuenta_ronda_3  La cuenta de 3 decimas (rondas 4-7), de 3 en 3 por paso
+L 0x45D7 cuenta_3  3 decimas de gasolina por 10 puntos
+L 0x45E6 cuenta_ronda_2  La cuenta de 2 decimas (rondas 8-11), de 4 en 4 por paso
+L 0x4602 cuenta_2  2 decimas de gasolina por 10 puntos
+L 0x460E cuenta_ronda_1  La cuenta de 1 decima (ronda 12 en adelante), de 8 en 8 por paso
+L 0x462A cuenta_1  1 decima de gasolina por 10 puntos
+L 0x4641 bandera_l  La L: la gasolina se guarda (0xE0BC) y se cuenta en puntos como al final de la ronda, pero sin parar la musica; al acabar, la gasolina vuelve (0x46C2) y sigue el paso
+L 0x46C2 bandera_l_fin  La gasolina guardada vuelve, sin L ni falta de gasolina; si hay 10 o mas, los colores sin alarma; el indicador, y al paso
+L 0x46EA desafio_texto  La explicacion de la ronda de desafio en la pagina que se ve: "CHALLENGING STAGE" (fila 8), "NO." y su numero (ronda / 4 + 1, fila 10), el coche rojo y cuantos hay (fila 13), la roca y cuantas hay (fila 16), con sus dos sprites (0x4790), y el marcador
+B 0x4024 ===== ARRANQUE Y CUADRO =====
+L 0x4024 arranque  INIT: VDP, graficos y RAM (0x4D0E), interrupcion en H.KEYI, la RAM 0xE000-0xE6FF a cero, el guion en 0x4373, la pantalla del titulo; luego el primer cuadro y espera a la interrupcion
+C 0x4024 la pila; la interrupcion la vuelve a poner aqui cada vez
+C 0x4028 registros del VDP, colores, patrones y sprites
+C 0x402B H.KEYI = jp 0x405B: la interrupcion no vuelve
+C 0x4036 0xE000-0xE6FF a cero
+C 0x4043 el guion empieza en 0x4373
+C 0x4049 la pantalla del titulo
+L 0x404C cuadro_par  Los cuadros pares: el azar avanza (0x54EF) y sigue como los impares
+L 0x404F cuadro_fin  Fin de todo cuadro: el sonido (0x68DC), la interrupcion abierta (R1 = 0xE2) y a esperar la siguiente
+C 0x4059 espera parado; la interrupcion tira la pila y entra por 0x405B
+L 0x405B interrupcion  H.KEYI: la pila de nuevo en 0xF380, el estado del VDP leido, STOP (0x40E0); en pausa solo calla el PSG. Si no, cuenta 0xE0B6: un cuadro de cada dos va a 0x404C; el otro cambia de pagina, copia los sprites y da un paso al guion
+C 0x405E RDVDP: leer el estado baja la interrupcion
+C 0x4064 0xE0C8: en pausa
+C 0x406A los tres volumenes a 0, y quieto hasta la siguiente
+C 0x4070 0xE0B6 cuenta los cuadros
+C 0x4078 0xE0C6 bit 0: R4 = 3 (patrones en 0x1800) o 1 (0x0800)
+C 0x408C R1 = 0xC2: pantalla encendida, sprites de 16, sin interrupcion mientras se trabaja
+C 0x4092 0xE08E: R2 = 5 (nombres en 0x1400) o 1 (0x0400): la pagina que se ve
+C 0x40A1 0xE087 cuenta los pasos del guion
+C 0x40A5 la tabla de sprites se escribe en 0xE000 y 0xE094 apunta al primer hueco
+C 0x40AB los 32 sprites de 0xE000 a la VRAM 0x0700
+C 0x40B4 el guion sigue donde cedio
+L 0x40B8 cede  El guion cede el cuadro: guarda su vuelta en 0xE085 y cierra la lista de sprites con 0xD0 en 0xE094
+L 0x40C4 cede_sin_sprites  Como 0x40B8, pero sin cerrar la lista de sprites (queda la del cuadro anterior)
+L 0x40CB calla  Los volumenes de los tres canales del PSG (R8-R10) a 0
+L 0x40E0 tecla_stop  Solo en partida (0xE080): STOP (fila 7, bit 4) entra en 0xE0C7 cada cuadro; cuatro lecturas suelto-suelto-pulsado-pulsado (0x0C) cambian la pausa 0xE0C8
+C 0x40EE el bit 4 al acarreo...
+C 0x40F2 ...y a la historia: el mas nuevo en el bit 0 (0 = pulsado)
+C 0x40F7 pulsada justo ahora, y sostenida dos lecturas
+L 0x4102 rellena_ventana  24 filas de 23 casillas con el caracter 0x40 desde HL, filas de 32: la ventana del mapa en blanco
+L 0x4117 prepara_ronda_vram  Las dos paginas: ventana del mapa en blanco; patrones 0x80-0x9F a cero; 0xA0-0xDF, cuatro veces los 16 de 0x42B3; 0xE0-0xFF de 0x41D3; los colores de 0x80-0xFF de uno de los 4 juegos de 0x4333 segun la ronda (bits 2-3 de 0xE0B0)
+C 0x41AF juego de color: (ronda >> 2) & 3
+D 0x41D3 0x42B3 patrones_e0  Los patrones de los caracteres 0xE0-0xFB (0x100 bytes desde aqui: los ultimos 0x20 son los primeros de 0x42B3)
+D 0x42B3 0x4333 patrones_a0  16 patrones (0x80 bytes) que van cuatro veces a 0xA0-0xDF
+D 0x4333 0x4373 colores_ronda  Cuatro juegos de 16 colores para los caracteres 0x80-0xFF (tabla 0x0790); el de la ronda sale de sus bits 2-3
+L 0x4CCA lee_mando  El mando 1 (PSG R15 = 0x8F, R14) y el teclado juntos en C, 0 = pulsado: bit 0 arriba, 1 abajo, 2 izquierda, 3 derecha, 4 boton A o X, 5 boton B o Z, 7 espacio
+C 0x4CD9 fila 8: derecha, abajo, arriba, izquierda... espacio
+C 0x4CF8 fila 5: Z y X
+L 0x4D08 snsmat  SNSMAT sin tocar BC
+L 0x4D0E inicia_vdp  R0-R7 de 0x4DA7 (SCREEN 1: nombres 0x0400, colores 0x0780, patrones 0x0800, sprites 0x0700/0x3000); colores de 0x4DAF; los patrones de las letras (0x60DA y tres veces 0x619A) en 0x0800 y 0x1800; los sprites a 0x3000
+C 0x4D37 caracteres 0x00-0x1F
+C 0x4D42 0x20-0x7F: el mismo juego tres veces, cada uno con otro color
+C 0x4D6F los sprites: 0x60 bytes de 0x5CFA, ampliados por 0x4DCF
+D 0x4DA7 0x4DAF registros_vdp  R0-R7: 00 82 01 1E 01 0E 06 F0
+D 0x4DAF 0x4DCF colores  La tabla de colores (0x0780): un byte por cada 8 caracteres
+L 0x54EF azar  Numero al azar en A: 0xE098 = 0xE098 * 5 + 1, mas un registro de desplazamiento de 16 bits en 0xE099 (si esta a 0 arranca en 0x55AA)
+L 0x655A pantalla_titulo  El titulo en la pagina 0x0400: borrada, colores de 0x0790, patrones 0x80-0xFF (0x629A) en las dos paginas, el logotipo (0x664A, 7 filas), los marcadores (0xE0B1 puntos, 0xE081 record) y los textos
+L 0x68DC sonido  Cada cuadro: los registros 0-13 del PSG por defecto (0x68CE) en 0xE500; en partida, los efectos los cambian; luego R0-R11 al PSG, y R12-R13 solo si 0xE50C no es 0
+B 0x4799 ===== EL COCHE DEL JUGADOR Y EL MAPA =====
+L 0x4799 coche  El coche del jugador, siempre en el centro (sprite Y 0x57, X 0x58, color 5): cada dos pasos gira un paso de 4 (12 dibujos) hacia el rumbo 0xE091 por el lado corto; lee el mando, acelera o frena, y mueve el mapa en su rumbo
+C 0x47A3 el dibujo que toca: rumbo * 12
+C 0x47B4 menos de media vuelta: gira de un lado; si no, del otro
+C 0x47CD el sprite del coche en la lista
+C 0x47E1 la casilla bajo el coche: 0xE08F/0xE090 mas el medio paso de 0xE089/0xE08B
+C 0x4812 contra la pared: busca otro rumbo
+C 0x4818 la velocidad 0xE092: sube 0x10 hasta 0xE0C3/0xE0C4; con 0xE0C5 baja 8 hasta 0xC0
+C 0x4848 por rumbo: 0 arriba (0x48B3), 1 derecha (0x4965), 2 abajo (0x490D), 3 izquierda (aqui)
+L 0x48B3 avanza_arriba  Rumbo 0: el paso fino 0xE08A baja (y el de 0xE089 se centra a +-12); al pasar de casilla, la ventana 0xEF00 baja una fila de casillas (3 filas de 30) y entra arriba la nueva
+L 0x490D avanza_abajo  Rumbo 2: el paso fino 0xE08A sube; al pasar de casilla, la ventana sube 3 filas y entra abajo la nueva (en 0xF22A)
+L 0x4965 avanza_derecha  Rumbo 1: el paso fino 0xE088 sube (y el de 0xE08B se centra a +-12); al pasar de casilla, la ventana se corre 3 caracteres a la izquierda y entra la columna de la derecha (0xEF1B)
+C 0x4859 rumbo 3, izquierda: el paso fino 0xE088 baja; al pasar de casilla, la ventana se corre a la derecha y entra la columna de la izquierda (0xEF00)
+L 0x49BD mando_coche  El mando: un boton (fuera de las rondas de desafio, y con gasolina 0xE0B9 > 3) suelta humo: 3 de gasolina y 0xE0A7 = 3; cada direccion pulsada pide ese rumbo (0x4A0C)
+C 0x49D6 sin humo si queda poco: el humo cuesta 3
+L 0x4A0C pide_rumbo  Una direccion pulsada (C): si es el rumbo o su contrario se toma sin mas; si es de lado, solo cerca del centro de la casilla (paso fino < 5) y si la casilla de ese lado esta libre
+L 0x4A35 rumbo_libre  Ante una pared, cerca del centro de la casilla: prueba girar a la derecha, a la izquierda y, si no, media vuelta
+L 0x4A5A casilla_vecina  La casilla de al lado (H columna, L fila) en el rumbo C: acarreo = pared (0x4B86)
+L 0x4A75 pinta_fila  Diez casillas seguidas a lo ancho (H sube) en la ventana DE (cada casilla, 3 caracteres)
+L 0x4A85 pinta_columna  Diez casillas seguidas a lo alto (L sube) en la ventana DE (cada casilla, 3 filas de 30)
+L 0x4A95 pinta_casilla  Una casilla (H columna, L fila) como 3x3 caracteres en la ventana DE: su forma sale de 0xE600 (el mapa, 32 por fila) o de 0xED20 (la columna -1); fuera del mapa, la forma 0x87
+D 0x4AF6 0x4B86 formas  Las 16 formas de casilla, 9 caracteres cada una (3 filas de 3): segun las paredes de la casilla y de sus vecinas de arriba, arriba a la derecha y derecha (0x4BB7)
+L 0x4B86 es_pared  El bit de la casilla (H columna 0-31, L fila 0-55) en el laberinto de la ronda: 0x7C00 + 0x100 * ((ronda >> 2) & 3), 4 bytes por fila; acarreo = pared o fuera
+L 0x4BB7 vecinas  Los bits de pared de la casilla, la de arriba, la de arriba a la derecha y la de la derecha, en los bits 3-0 de C
+L 0x4BD1 monta_mapa  El mapa de formas de la ronda: 32 x 57 casillas en 0xE600 (forma * 9) y la columna -1 en 0xED20
+L 0x4C07 empieza_mapa  El coche en la casilla (15, 50), sin paso fino ni velocidad; el mapa de formas y la ventana 0xEF00 llena: 10 filas de 10 casillas alrededor
+L 0x4DCF gira_sprites  Nueve veces: el sprite de 16x16 en DE, girado un cuarto de vuelta, en HL (cada cuarto de 8x8 traspuesto por 0x4DFA, en otro sitio)
+L 0x4DFA traspone  8 bytes de DE, traspuestos en los 8 de HL: cada bit de la fila pasa a una columna
+L 0x4E0C desliza  El desplazamiento fino: los patrones 0x80-0x8F de la pagina oculta (0x0C00 o 0x1C00) desde la tabla 0x4ED2 segun el paso fino X, corridos segun el Y; si el coche cambio de casilla, la ventana 0xEF00 a la pagina oculta (23 x 24) y cambio de pagina
+C 0x4E2F la pagina oculta: la que no se ve en este paso
+C 0x4E6B misma casilla: solo los patrones, y el radar (0x52EA)
+L 0x4EA0 vuelca_ventana  24 filas de 23 caracteres de la ventana (filas de 30) a la pagina oculta, y esa pasa a ser la que se ve
+D 0x4ED2 0x4EE2 desliza_tabla  Ocho punteros: los 16 patrones de la carretera para cada paso fino en X (0x80 bytes cada uno, desde 0x4EEB)
+D 0x4EE2 0x52EA patrones_carretera  Los 16 patrones de la carretera (0x80-0x8F) en sus 8 pasos finos en X, 0x80 bytes cada uno desde 0x4EEB; los 9 ceros de delante se leen al correr el comienzo hacia atras por el paso en Y
+B 0x52EA ===== EL RADAR Y LAS BANDERAS =====
+L 0x52EA radar  El radar: la capa de banderas 0xEE00 copiada en 0xEE80; la ultima bandera (0xE0A5) parpadea cada 8 pasos; los 7 coches de 0xE300 encima, el jugador (0xB0 o 0xC0, cambia cada 16 pasos) y las 14 filas de 8 caracteres a la pagina que se ve (columna 23, fila 7)
+C 0x52F5 la bandera de 0xE0A5 se apaga 8 pasos de cada 16
+C 0x5301 los coches, en dos turnos: si caen en una casilla ocupada, unos se ven en los pasos pares y otros en los impares
+L 0x535A punto_coche_par  Un coche de 0xE300 (IX, 0x10 bytes) en el radar, con el caracter 0xD0 + su cuarto de casilla; sobre algo ya pintado, solo en los pasos pares
+L 0x536C punto_radar  El punto (D columna, E fila del laberinto) en la capa 0xEE80: caracter C + (D & 3) + 4 * (E & 3), en la casilla (D >> 2, E >> 1 ... de 8 por fila)
+L 0x5396 punto_coche_impar  Como 0x535A, pero sobre algo ya pintado solo en los pasos impares
+L 0x53D2 pon_banderas  Diez banderas (0xE100, 0x10 bytes cada una) en casillas al azar: sin pared, lejos de las rocas 0xE200 y de las otras banderas (menos de 3 en X y en Y), y fuera de la salida (columnas 10-20 de las filas 0-3 y 50-55); cada una a la capa del radar 0xEE00 (0xA0 + cuarto de casilla); 0xE0A5 queda en la ultima
+C 0x5404 las filas del principio y del final solo fuera de las columnas 10-20
+L 0x548D banderas_a_pantalla  Las coordenadas de pantalla de las banderas: X = (columna - 15) * 24 + 0x58, Y = (fila - 50) * 24 + 0x6F; el dibujo: la ultima 0x38 color 8, la penultima 0x34 color 8, las demas 0x30 color 2
+L 0x5513 banderas  Cada paso, las banderas vivas (0xE100) se corren con el mapa (0xE096 en X, 0xE097 en Y); las que caen en la ventana van a la lista de sprites, y si tocan el coche (a menos de 0x19 del centro) se cogen (0x5596); la que se sale de la ventana y estaba en 2 (puntuacion a la vista) se borra
+C 0x554C fuera de la ventana: X >= 0xA9 o Y >= 0xE0, o parte alta no nula
+C 0x5571 el coche esta en Y 0x57, X 0x58 (desde 0x4B/0x4C, 0x19 de ancho)
+L 0x5596 coge_bandera  Una bandera cogida: suena (0xE540); la 0x34 activa 0xE0BB (la de la gasolina), la 0x38 activa 0xE0AD (dobla) y suena otra cosa (0xE541); el dibujo pasa a ser su puntuacion (0x78 + 8 por cada una cogida, +4 si se dobla), se suma (0x67E6) y se borra del radar; con la ultima, 0xE0AF = ronda acabada
+C 0x55C6 0xE0AC: cuantas lleva; el valor de la siguiente
+C 0x55EE los puntos: el dibujo / 4, a 0x67E6
+L 0x5623 pon_rocas  Las rocas (0xE09C): cada una en una de las 16 casillas fijas del laberinto de la ronda (0x7C00 + 0xE0 + 2 * azar, columna y fila), sin repetir
+L 0x566D rocas_a_pantalla  Las coordenadas de pantalla de las rocas como las de las banderas; dibujo 0x3C, color 6
+L 0x56C4 rocas  Las rocas se corren con el mapa, van a la lista de sprites si se ven, y si tocan el coche (a menos de 0x11) 0xE0C9 = choque
+L 0x573D corre_x  Suma A (con signo) a la X de pantalla (+9/+10) de los 7 coches de 0xE300
+L 0x5763 corre_y  Suma A (con signo) a la Y de pantalla (+0x0B/+0x0C) de los 7 coches de 0xE300
+B 0x5789 ===== LOS COCHES ROJOS Y EL HUMO =====
+L 0x5789 coches_rojos  Los 7 coches rojos de 0xE300 (0x10 bytes: +0 estado 0/1/2, +1 espera, +2 cuenta de decisiones, +3/+4 paso fino X, +5 columna, +6/+7 paso fino Y, +8 fila, +9/+0A X de pantalla, +0B/+0C Y, +0D dibujo, +0E color, +0F rumbo); antes, la tregua del principio 0xE09D baja
+L 0x57A9 coche_rojo  Un coche rojo (IX): girando (estado 2) solo gira; si no, quieto si no hay velocidad (0xE0C1 a 0) o mientras su espera +1 sea 6 o mas; en el centro de la casilla, cada 2, decide el rumbo hacia el jugador; luego avanza, se pinta y mira los choques
+C 0x57C1 contra una roca: media vuelta y espera
+C 0x57D5 el centro de la casilla: paso fino de 0x0A a 0x0E en X y en Y
+C 0x57F3 la distancia al jugador en filas (H) y columnas (D): manda la mayor
+C 0x580E mas lejos en filas: primero arriba o abajo (nunca media vuelta), luego de lado
+C 0x5837 mas lejos en columnas: primero de lado, luego arriba o abajo
+L 0x585E rumbo_o_giro  Sigue el rumbo +0F si esta libre; si no, a la derecha, a la izquierda y, si no, media vuelta
+L 0x587C toma_rumbo  El rumbo pedido en A, salvo que sea media vuelta (entonces 0x585E)
+L 0x588A avanza_rojo  Avanza en su rumbo: el paso fino del otro eje se centra en 0x0C, el del suyo suma o resta la velocidad 0xE0C1 (0x0300 si el jugador va sin gasolina, 0xE0C5), cada 0x18 pasa de casilla y la X o Y de pantalla le sigue
+L 0x5A1B rojo_gira  Girando por el humo: la espera +1 baja; cada dos, el dibujo da un paso de 4; al acabar, estado 1
+L 0x5A3C rojo_pinta  Si se ve en la ventana: a la lista de sprites; contra el jugador (a menos de 0x11, sin tregua 0xE09D) 0xE0C9 = choque; contra una nube de 0xE400 (a menos de 5): la nube se va y el coche gira 0x78 pasos en sentido contrario; si no, cada dos pasos el dibujo se acerca a su rumbo
+L 0x5B09 rojo_choca_rojo  Contra los coches rojos de detras en la tabla (a menos de 0x0C): los dos dan media vuelta (el segundo solo si no iba ya asi) y esperan 0x78
+L 0x5B84 rojo_roca  Un coche rojo sin espera contra una roca de 0xE200 (a menos de 0x0C): media vuelta y espera 0x78
+L 0x5BE4 libre_rojo  La casilla de al lado del coche rojo IX en el rumbo A: acarreo = pared (0x4B86); A queda igual
+L 0x5C06 humo  Mientras queden nubes por soltar (0xE0A7), en el centro de la casilla y sin otra nube en el sitio del coche: una nube nueva en la tabla 0xE400 (9, en rueda; X 0x58, Y 0x6F de pantalla), y suena 0xE550
+L 0x5C87 nubes  Las nubes se corren con el mapa; las que se salen de la ventana se borran; las demas a la lista de sprites (dibujo 0x40, color 15)
+B 0x655A ===== EL TITULO Y EL MARCADOR =====
+D 0x65F8 0x660B txt_marcador_titulo  "SCORE" y "HI-SCORE" del titulo con las letras de 0x60-0x7F (otro color; 0x7F es el guion)
+D 0x660B 0x6619 txt_push_space  "PUSH SPACE KEY" con las letras de 0x20-0x3F (letra - 0x20), otro color
+D 0x6619 0x6621 txt_namcot  "namcot": los caracteres 0x10-0x17 del logotipo
+D 0x6621 0x6637 txt_copyright  "(C) 1980 1984 NAMCO LTD.": [ es el (C), ] el punto, las cifras son 0x00-0x09
+D 0x6637 0x664A txt_derechos  "ALL RIGHTS RESERVED"
+D 0x664A 0x672A logotipo  El logotipo RALLY-X: 7 filas de 32 caracteres (0x80-0xFF, patrones de 0x629A) desde la fila 5
+L 0x672A marcador_parpadea  Cada paso de la partida: "SCORE" en la pagina que se ve, apagado 8 pasos de cada 16 (sale por la cola de 0x6759)
+L 0x6759 marcador  El marcador de la derecha en la pagina que se ve: "HI SCORE" (fila 0), el record (fila 1), "SCORE" (fila 2) y los puntos (fila 3), columna 23
+D 0x674C 0x6759 txt_score  "SCORE" y "HI_SCORE" (el _ es el guion)
+L 0x67AA cifras  Los 4 bytes BCD de HL en 8 caracteres en 0xE1F0, a la derecha y sin ceros por delante (al menos "00")
+L 0x67E6 suma_bandera  Suma a los puntos (BCD, 0xE0B1-0xE0B4) el valor A de la tabla 0x6803, en centenas; vida extra y record (0x682D)
+D 0x6803 0x6817 valor_banderas  Lo que vale cada bandera, en centenas BCD: la 1a 1 (o 2 doblada), la 2a 2 (4)... la 10a 10 (20)
+L 0x6817 suma_10  10 puntos (la gasolina que sobra al acabar la ronda), vida extra, record y el marcador
+L 0x682D vida_extra  Una vida mas (0xE0B5, suena 0xE560) al llegar a 20.000 y a 80.000 (0xE0BE cuenta las dadas); y el record 0xE081 si los puntos lo pasan
+L 0x6868 copia_record  Los bytes que faltan de los puntos al record
+L 0x686F vidas  Las vidas que quedan como coches pequenos (0xF8-0xFB, 2x2 caracteres) en las filas 21 y 22 de las dos paginas: 8 caracteres de 0x68B6 hacia atras, dos por vida
+D 0x68AE 0x68CE vidas_tabla  Los coches pequenos de las vidas: 4 x (0xF8 0xFA) y 8 blancos para la fila de arriba, lo mismo con 0xF9 0xFB para la de abajo
+D 0x68CE 0x68DC psg_reposo  Los registros 0-13 del PSG al empezar cada cuadro: todo a 0 salvo R7 = 0xB8 (tono en A, B y C, ruido en C)
+D 0x4633 0x4639 txt_round  "ROUND" y un blanco (0x40), copiado a 0xE1E0 para ponerle las cifras detras
+D 0x4639 0x4641 txt_fuel  Los caracteres 0xF0-0xF7: el rotulo de la gasolina, en la fila 5 de la derecha
+D 0x477C 0x478D txt_challenging  "CHALLENGING STAGE"
+D 0x478D 0x4790 txt_no  "NO." delante del numero de la ronda de desafio
+D 0x4790 0x4799 sprites_desafio  Los sprites de la explicacion de la ronda de desafio: el coche rojo (Y 0x63, dibujo 0, color 8), una roca (Y 0x7B, dibujo 0x3C, color 9) y el fin 0xD0
+D 0x455D 0x4566 sprites_game_over  Los sprites del GAME OVER: dibujos 0xD0 y 0xD4 (X 0x50 y 0x60, Y 0x57, color 15) y el fin 0xD0
+B 0x7125 ===== LA GASOLINA Y LAS RONDAS =====
+L 0x7125 gasolina  Cada 0xE0BA pasos (el ritmo de la ronda) gasta una decima (0xE0B8 cuenta 10) de la gasolina 0xE0B9; por debajo de 10 los colores de 0x079C/0x079D pasan a 0x81 y suena la alarma (0xE561), salvo al acabar la ronda o con la bandera de la gasolina; a 0, 0xE0C5 = sin gasolina
+L 0x712E gasta_decima  Una decima de gasolina (la cuenta del final de ronda lo llama sin esperar al ritmo)
+L 0x716F indicador  El indicador de la gasolina en 0xE1E0: 8 caracteres, llenos (0xE7) hasta la gasolina / 8, el ultimo a medias (0xE8-0xEE, o 0xEF-0xF5 si queda menos de 7); a la fila 6 de la derecha en las dos paginas
+L 0x71AF ronda_datos  Los datos de la ronda (0xE0B0; desde la 20, las 16-19 una y otra vez): de 0x720C, 4 bytes: rocas 0xE09C, 0x10 * coches rojos 0xE0C0, ritmo de la gasolina 0xE0BA y el juego de velocidades 0xE0BF
+L 0x71D7 velocidades  Las velocidades segun las banderas que quedan (6 o mas, 3-5, menos de 3): de 0x7258 + 0xE0BF, 4 bytes: la de los coches rojos 0xE0C1 y la maxima del jugador 0xE0C3
+D 0x720C 0x7258 rondas  Las rondas 1 a 19, 4 bytes cada una: rocas, 0x10 * coches rojos, ritmo de la gasolina, juego de velocidades (desplazamiento en 0x7258). Las de desafio (3, 7, 11, 15, 19) llevan velocidades 0 para los rojos
+D 0x4C5A 0x4CCA coches_salida  Los 7 coches rojos al empezar (0x10 bytes, como en 0xE300): estado 1, espera 0x70; los 5 primeros abajo (fila 0x34, columnas 15, 17, 13, 19, 11) hacia arriba; los 2 ultimos arriba (fila 2) hacia abajo, dibujo 0x24; todos de color 6
+L 0x4C39 coches_empiezan  La tregua 0xE09D = 0x70 y los coches rojos de la ronda (0xE0C0 bytes de 0x4C5A) en 0xE300, el resto a cero
+D 0x7258 0x7318 velocidades  16 juegos de velocidades de 12 bytes: tres pares (rojos, jugador) de 16 bits, para 6 o mas banderas por coger, 3-5 y menos de 3. 0x0300 es una casilla (0x18) cada 8 pasos
+D 0x7318 0x7C00 relleno  0xFF hasta los laberintos: sin uso
+D 0x7C00 0x8000 laberintos  Los 4 laberintos (uno cada 4 rondas, por los bits 2-3), 0x100 bytes: 56 filas de 4 bytes (32 casillas, bit a 1 = pared, el bit 7 a la izquierda) y en 0xE0 las 16 casillas (columna, fila) donde pueden ir las rocas, algunas repetidas
+B 0x6922 ===== EL SONIDO =====
+C 0x68E7 en partida, los efectos y la musica escriben encima, por orden de prioridad (el ultimo manda)
+L 0x6922 musica_c_fin  La melodia del canal C se acaba: 0xE565 a 0 y el puntero de vuelta al principio (0x6ED0, envolvente 0x6D5F)
+L 0x6926 musica_c_rearma  Deja preparada la melodia del canal C (0x6ED0) sin sonar
+L 0x6938 musica_c  La melodia del canal C (0xE565, la de la ronda de desafio, 0x6ED0): pares (nota, cuadros), una envolvente de volumen por cuadro desde 0x6D5F que vuelve a empezar en cada nota; 0xFF acaba
+L 0x6976 choque_sonido  El ruido del choque (0xE562 = 1): calla todos los demas, pone los registros de 0x69D6 (tono grave + ruido) y baja los tres volumenes con la envolvente 0x6D7F hasta su 0xFF
+D 0x69D6 0x69E1 psg_choque  R0-R10 del choque: periodos 0xFFF, 0x5F2 y 0xFFF, ruido 0x1F, R7 = 0x82, volumen 15 en los tres
+L 0x69E1 cuenta_rearma  Deja preparada la escala de la cuenta de la gasolina (0x6EBF)
+L 0x69EF cuenta_sonido  Mientras se cuenta la gasolina que sobra (0xE551): la escala de 0x6EBF en el canal B, volumen 12
+L 0x6A20 efecto_fin  Sin efecto, cada cuadro: la envolvente a 0x6D4F, y luego un 0 que debia ir a 0xE542 cae en el byte bajo de 0xE547: el puntero queda en 0x6D00 y el primer cuadro de cada efecto toma su volumen de alli (11, de env_b) en vez de 12; 0xE542 sigue a 1 tras acabar, sin otra consecuencia (al llegar al 0xFF vuelve aqui)
+L 0x6A2B efecto  El efecto del canal C (0xE542): una lista de notas (0xE543), cada una 0xE546 cuadros, hasta el 0xFF; el volumen de 0x6D4F, que vuelve a empezar en cada nota
+L 0x6A71 efecto_elige  Arranca el efecto pedido, el primero de: bandera 0xE540 (0x6E87), bandera que dobla 0xE541 (0x6E79), vida extra 0xE560 (0x6E9B, notas de 4 cuadros), humo 0xE550 (0x6E8F) y la alarma de la gasolina 0xE561 = 1 (0x6E94, notas de 15 cuadros; queda en 2 y no se repite)
+L 0x6A7E efecto_pon  El efecto DE, notas de 2 cuadros
+L 0x6AF4 salida  La musica de la salida (0xE520), a tres canales: 0x706E en A (manda su 0xFF), 0x704E en B y 0x701C en C, volumen 12; al acabar, 0xE520 a 0
+L 0x6B00 salida_rearma  Los tres punteros de la salida al principio
+L 0x6B28 ronda_fin_sonido  La musica del fin de ronda (0xE530), a tres canales: 0x6EAC en A, 0x6EAA en B y 0x6EA8 en C: la misma melodia en eco, 8 y 16 cuadros tarde
+L 0x6B34 ronda_fin_rearma  Los tres punteros del fin de ronda al principio
+L 0x6B5C tres_canales  Un cuadro de una musica a tres canales (HL: estado y tres pares puntero/cuenta): cada canal pasa de nota al acabar su cuenta, periodo de 0x7093 y volumen 12; devuelve A = 0 cuando el canal A llega al 0xFF
+L 0x6BE4 musica_vuelta  La musica de la ronda llega al 0xFF del canal A: 0xE511 cuenta las vueltas; en la 1 y la 2, el estribillo (0x6DCF en A, 0x6E10 en B); en la 3, otra vez la de entrada (0x6C20)
+L 0x6C1F musica_rearma  Sin musica de ronda (0xE510 a 0): la cuenta 0xE511 a 0 y preparada la de entrada
+L 0x6C20 musica_entrada  La musica de entrada de la ronda: en las normales 0x6F05 (A) y 0x6F8A (B); en las de desafio 0x6DCF (A) y 0x6E40 (B); envolventes 0x6D3F (A) y 0x6CFF (B)
+L 0x6C75 musica_ronda  Un cuadro de la musica de la ronda (0xE510): canal A con su envolvente 0x6D3F y canal B con la 0x6CFF, las dos de vuelta al principio en cada nota
+D 0x6CFF 0x6D3F env_b  La envolvente del canal B de la musica: 64 volumenes, de 11 a 0
+D 0x6D3F 0x6D4F env_a  La envolvente del canal A de la musica: 10, 10, 9, 9, 7, 7, 5, 5 y silencio (notas cortas)
+D 0x6D4F 0x6D5F env_efecto  La envolvente de los efectos: 12 cuadros a 12 y silencio
+D 0x6D5F 0x6D7F env_c  La envolvente de la melodia del canal C: de 15 a 0
+D 0x6D7F 0x6DCF env_choque  La envolvente del choque: de 14 a 2, y 0xFF
+D 0x6DCF 0x6E10 m_estribillo_a  Canal A del estribillo y de la entrada de desafio: pares (nota, cuadros), 385 cuadros, 0xFF. La nota es el desplazamiento en la tabla de periodos 0x7093 (0 = silencio)
+D 0x6E10 0x6E40 m_estribillo_b  Canal B del estribillo: 385 cuadros, lo mismo que el A, asi que el A lo corta justo al acabar (sigue en 0x6E40 sin 0xFF)
+D 0x6E40 0x6E79 m_desafio_b  Canal B de la entrada de desafio: 389 cuadros; el A (385) la corta en la ultima nota. Sin 0xFF: lo que sigue son los efectos, que nunca llega a leer
+D 0x6E79 0x6E87 e_dobla  Efecto de la bandera que dobla: dos escaladas de 7 notas (sin 0xFF: sigue con la de 0x6E87)
+D 0x6E87 0x6E8F e_bandera  Efecto de la bandera: 7 notas subiendo, 0xFF
+D 0x6E8F 0x6E94 e_humo  Efecto del humo: 4 notas graves, 0xFF
+D 0x6E94 0x6E9B e_alarma  La alarma de la gasolina: 6 veces la misma nota, 0xFF
+D 0x6E9B 0x6EA8 e_vida  Efecto de la vida extra: dos notas alternadas 6 veces, 0xFF
+D 0x6EA8 0x6EAC m_fin_bc  Canales C (0x6EA8) y B (0x6EAA) del fin de ronda: un silencio de 8 cuadros cada uno, y siguen leyendo: B toca la melodia de 0x6EAC 8 cuadros tarde y C 16, un eco a tres voces que acaba con el 0xFF del A
+D 0x6EAC 0x6EBF m_fin_a  Canal A del fin de ronda: 109 cuadros, 0xFF
+D 0x6EBF 0x6ED0 m_cuenta  La escala de la cuenta de la gasolina: 8 notas, 36 cuadros, 0xFF
+D 0x6ED0 0x6F05 m_desafio_c  La melodia del canal C antes de la ronda de desafio: 180 cuadros, 0xFF
+D 0x6F05 0x6F8A m_entrada_a  Canal A de la musica de entrada de las rondas normales: 771 cuadros, 0xFF
+D 0x6F8A 0x701C m_entrada_b  Canal B de la entrada: 769 cuadros, sin 0xFF; los 2 cuadros que faltan para que acabe el A lee el primer par de 0x701C (nota 0x5A)
+D 0x701C 0x704E m_salida_c  Canal C de la musica de la salida: 249 cuadros (sin 0xFF; el A la acaba)
+D 0x704E 0x706E m_salida_b  Canal B de la salida: 249 cuadros
+D 0x706E 0x7093 m_salida_a  Canal A de la salida: 249 cuadros, 0xFF
+D 0x7093 0x7125 periodos  Los periodos del PSG de las notas, 73 palabras (la 0 es el silencio, 0x0A88 la mas grave, 0x002C la mas aguda)
+D 0x5CFA 0x5D5A spr_coche  El coche en 3 dibujos de 16x16 (0x60 bytes: de frente y girando); 0x4D0E saca los otros 9 girandolos un cuarto de vuelta: los 12 dibujos de 0x3000 (0, 4 ... 0x2C)
+D 0x5D5A 0x5E1A spr_objetos  Los sprites de 0x3180 (dibujos 0x30-0x4F): la bandera 0x30, la L (da gasolina) 0x34, la S (dobla) 0x38, la roca 0x3C, la nube 0x40, el cartel BANG del choque 0x44. Se copian 0x100 bytes: los 0x40 ultimos son los primeros de 0x5E1A
+D 0x5E1A 0x60DA spr_puntos  Los sprites de 0x3400 (dibujos 0x80-0xD4): las puntuaciones de las banderas (0x80 + 8 por cada una, +4 dobladas) y el GAME OVER (0xD0, 0xD4)
+D 0x60DA 0x619A pat_00  Los patrones de los caracteres 0x00-0x1F: las cifras 0-9 en 0x00-0x09 y el logotipo "namcot" en 0x10-0x17
+D 0x619A 0x629A pat_letras  32 caracteres: el n es la letra 0x40 + n (0x40 blanco, A-Z, [ el (C), ] el punto, _ el guion); copiados a 0x20, 0x40 y 0x60 para tener tres colores
+D 0x629A 0x655A pat_titulo  Los patrones 0x80-0xD7 del titulo (el logotipo): se copian 0x400 bytes, asi que 0xD8-0xFF salen del codigo que sigue (0x655A...), y el logotipo no los usa
+C 0x402E el `jp`...
+C 0x4030 ...en H.KEYI...
+C 0x4033 ...y su destino
+C 0x4039 copiando cada byte en el siguiente...
+C 0x403C ...0x700 bytes
+C 0x404F los registros del PSG del cuadro
+C 0x4053 R1 = 0xE2: pantalla encendida, sprites de 16, interrupcion abierta
+C 0x4067 en pausa no se hace nada mas
+C 0x406E parado hasta la siguiente
+C 0x4075 bit 0 al acarreo: el cuadro par...
+C 0x4076 ...va al azar y al sonido, y nada mas
+C 0x407B bit 0 de 0xE0C6
+C 0x407E R4 = 3
+C 0x4086 R4 = 1
+C 0x4095 la pagina que se ve
+C 0x409B R2 = 5
+C 0x40B1 LDIRVM
+C 0x40B8 la vuelta del `call`, que es donde sigue el guion
+C 0x40BC la lista de sprites acaba aqui
+C 0x40C1 el sonido, y a esperar el cuadro siguiente
+C 0x40CF WRTPSG R8
+C 0x40D6 WRTPSG R9
+C 0x40DD WRTPSG R10, y vuelve
+C 0x40E3 fuera de partida no hay pausa: 0xE0C8 queda a 0
+C 0x40E8 SNSMAT fila 7
+C 0x40F4 las 4 ultimas lecturas
+C 0x40FD la pausa cambia
+C 0x4102 24 filas
+C 0x4106 23 caracteres...
+C 0x4109 ...en blanco
+C 0x410B FILVRM
+C 0x410F la fila siguiente
+C 0x4117 la ventana de la pagina 0x0400...
+C 0x411D ...y la de 0x1400
+C 0x4123 los patrones 0x80-0x9F de las dos paginas a cero
+C 0x4137 los 16 patrones de 0x42B3 en 0xA0-0xAF...
+C 0x4143 ...0xB0-0xBF...
+C 0x414F ...0xC0-0xCF...
+C 0x415B ...y 0xD0-0xDF, en las dos paginas
+C 0x4197 0xE0-0xFF, en las dos paginas
+C 0x41B2 la ronda
+C 0x41B9 juego 0
+C 0x41BB juego 1
+C 0x41C1 juego 2
+C 0x41C7 juego 3
+C 0x41CA los colores de los caracteres 0x80-0xFF
+C 0x41D0 LDIRVM, y vuelve
+C 0x4373 record: 0xE081 = 0x00, 0xE082 = 0x02 (00 02 00 00 = 20.000)
+C 0x437B los puntos y lo que les sigue a cero
+C 0x4388 R1 = 0x82: pantalla apagada y sin interrupcion mientras se pinta
+C 0x4391 un cuadro
+C 0x4397 los pulsados a 1
+C 0x4399 los botones (A, B, espacio)
+C 0x439B ninguno: otro cuadro
+C 0x439E las vidas extra dadas
+C 0x43A4 los puntos
+C 0x43AD en partida
+C 0x43B1 2 vidas de reserva
+C 0x43B9 la musica de la salida...
+C 0x43C1 ...y se espera a que acabe
+C 0x43C7 la pagina 0x0400 entera en blanco...
+C 0x43D2 ...y la 0x1400
+C 0x43E0 la ronda
+C 0x43E6 tras la 255, la 240
+C 0x43E8 la VRAM de la ronda
+C 0x43F3 rocas, coches, gasolina y velocidades
+C 0x43F6 las rocas
+C 0x43F9 las banderas
+C 0x4402 la ronda no esta acabada
+C 0x4405 los coches rojos
+C 0x4408 las banderas a pantalla
+C 0x440B las rocas a pantalla
+C 0x440E el coche y el mapa
+C 0x4412 la pagina que se ve, la 0x0400
+C 0x4415 sin bandera doble
+C 0x4418 sin choque
+C 0x441B sin alarma
+C 0x4421 con gasolina
+C 0x442D VRAM: el color de 0xE0-0xE7...
+C 0x4435 ...y de 0xE8-0xEF
+C 0x4448 99 como mucho
+C 0x444E C: decenas, empezando en el blanco 0x40
+C 0x4450 restando decenas
+C 0x4456 la primera decena: del blanco a la cifra 1
+C 0x445C la decena...
+C 0x445E ...y las unidades detras de "ROUND "
+C 0x4468 en la pagina 0x0400...
+C 0x4474 ...y en la 0x1400
+C 0x4477 "ROUND nn" en la fila 23...
+C 0x4483 ...de las dos paginas
+C 0x4499 el rumbo: arriba
+C 0x449C el dibujo del coche: arriba
+C 0x449F sin humo
+C 0x44A3 las 9 nubes de 0xE400 a cero
+C 0x44A5 las vidas
+C 0x44A8 el radar
+C 0x44AE bit 0...
+C 0x44B2 ...y bit 1: desafio
+C 0x44B7 la melodia de antes del desafio...
+C 0x44BC ...un cuadro sin tocar los sprites...
+C 0x44C3 ...hasta que acaba
+C 0x44D3 SCORE parpadeando
+C 0x44D6 el coche del jugador
+C 0x44D9 el mapa y el radar
+C 0x44DC los coches rojos
+C 0x44DF las rocas
+C 0x44E2 las banderas
+C 0x44E5 las nubes
+C 0x44E8 el humo
+C 0x44EB la gasolina
+C 0x44EE las 10 banderas cogidas
+C 0x44F5 la L cogida
+C 0x44FC sin choque: otro paso
+C 0x4503 la musica para
+C 0x4506 los pasos, desde 0
+C 0x450A el ruido del choque
+C 0x4513 20 pasos...
+C 0x4522 ...y hasta los 40
+C 0x452C las vidas de reserva
+C 0x4533 una menos
+C 0x453C desafio: la ronda siguiente
+C 0x453F la misma ronda, otra vez
+C 0x4542 los dos sprites del GAME OVER
+C 0x454D 80 pasos
+C 0x455A al titulo
+C 0x4567 la musica de la ronda para
+C 0x456A sin L
+C 0x456E la musica del fin de ronda...
+C 0x4571 ...con el marcador...
+C 0x4577 ...hasta que acaba
+C 0x4580 ronda 12 o mas: 1 decima
+C 0x4585 8-11: 2 decimas
+C 0x4589 4-7: 3 decimas
+C 0x4591 la escala, callada en este paso
+C 0x4594 2 veces por paso
+C 0x4596 la gasolina
+C 0x459A acabada: ronda nueva
+C 0x45A2 la escala suena en el paso siguiente
+C 0x45AA 4 decimas
+C 0x45B6 +10 puntos
+C 0x45C2 3 veces por paso
+C 0x45ED 4 veces por paso
+C 0x4615 8 veces por paso
+C 0x4641 la gasolina de ahora, guardada
+C 0x4663 acabada: la gasolina vuelve
+C 0x46C8 sin L
+C 0x46CC con gasolina
+C 0x46CF 10 o mas
+C 0x46D4 los colores de la gasolina sin alarma
+C 0x46E4 el indicador
+C 0x46E7 al paso
+C 0x46EA el numero: ronda / 4 (A llega corrida dos bits) + 1
+C 0x46ED C: decenas
+C 0x46F8 B: unidades
+C 0x46F9 la pagina que se ve
+C 0x4706 fila 10, columna 14
+C 0x470C sin decenas: solo la unidad
+C 0x4710 WRTVRM la decena
+C 0x4717 WRTVRM la unidad
+C 0x471C fila 8, columna 4: "CHALLENGING STAGE"
+C 0x472C fila 10, columna 11: "NO."
+C 0x473C los coches rojos: 0xE0C0 / 0x10
+C 0x4745 fila 13, columna 14
+C 0x474C las rocas
+C 0x4759 fila 16, columna 14
+C 0x476E los sprites del coche rojo y la roca
+C 0x4779 el marcador, y vuelve
+C 0x4799 un paso de cada dos...
+C 0x479D ...el dibujo gira
+C 0x47A8 ...* 12, los dibujos de ese rumbo...
+C 0x47AD ...menos el de ahora
+C 0x47AE ya mira a su rumbo
+C 0x47B2 la diferencia, de 0 a 0x2F
+C 0x47B8 un paso atras...
+C 0x47BD ...del 0 al 0x2C
+C 0x47C2 un paso adelante...
+C 0x47C9 ...del 0x2C al 0
+C 0x47D3 Y
+C 0x47D6 X
+C 0x47D9 dibujo
+C 0x47DB color 5
+C 0x47E4 el paso fino X, con signo
+C 0x47EB en negativo: la casilla de la izquierda
+C 0x47EE fuera del centro (+-10)
+C 0x47F1 el paso fino Y
+C 0x47F8 en negativo: la de arriba
+C 0x4801 la columna...
+C 0x4803 ...que se ve en el radar
+C 0x4808 la fila...
+C 0x480A ...tambien
+C 0x480F el mando
+C 0x481B sin gasolina: frena
+C 0x4821 la maxima de la ronda
+C 0x482F acelera
+C 0x483C 0x00C0 como minimo
+C 0x4841 frena
+C 0x485E el paso fino Y se centra: +12 o -12...
+C 0x4868 ...y lo que se ha movido...
+C 0x486B ...corre a los coches rojos
+C 0x4871 X menos la velocidad
+C 0x487B lo que se ha movido en X...
+C 0x487F ...corre a los coches rojos
+C 0x4882 aun en la casilla (-0x14 o mas)
+C 0x4886 en la de la izquierda: +0x18
+C 0x488B los patrones finos: 3 caracteres
+C 0x4891 una columna menos
+C 0x4895 la ventana se corre 3 caracteres a la derecha
+C 0x48A0 la nueva columna de la izquierda: 4 casillas antes
+C 0x48AD en la columna 0 de la ventana
+C 0x48B3 rumbo 0: el paso fino X se centra
+C 0x48CB Y menos la velocidad
+C 0x48DC aun en la casilla
+C 0x48E0 en la de arriba
+C 0x48EB una fila menos
+C 0x48EF la ventana baja 3 filas (0x5A bytes)
+C 0x48FA la nueva fila de arriba: 4 casillas antes
+C 0x4907 en la fila 0 de la ventana
+C 0x4925 Y mas la velocidad
+C 0x4934 aun en la casilla (menos de 0x15)
+C 0x4938 en la de abajo: -0x18
+C 0x4943 una fila mas
+C 0x4947 la ventana sube 3 filas
+C 0x4952 la nueva fila de abajo: 5 casillas despues
+C 0x495F en la fila 27 de la ventana
+C 0x497D X mas la velocidad
+C 0x498C aun en la casilla
+C 0x4990 en la de la derecha
+C 0x499B una columna mas
+C 0x499F la ventana se corre 3 caracteres a la izquierda
+C 0x49AA la nueva columna de la derecha: 5 casillas despues
+C 0x49B7 en la columna 27 de la ventana
+C 0x49BF el mando en C
+C 0x49C2 en las de desafio no hay humo
+C 0x49CA algun boton
+C 0x49D0 ya echando humo
+C 0x49DF 3 menos
+C 0x49E3 el indicador
+C 0x49E7 3 nubes
+C 0x49EC B: el mando
+C 0x49EF arriba: rumbo 0
+C 0x49F6 abajo: rumbo 2
+C 0x49FD izquierda: rumbo 3
+C 0x4A04 derecha: rumbo 1
+C 0x4A0C se salta la vuelta a 0x49BD...
+C 0x4A0E el mismo rumbo...
+C 0x4A14 ...o el contrario...
+C 0x4A17 ...se toma sin mas
+C 0x4A19 DE: el paso fino de la pila
+C 0x4A1B la vuelta, otra vez
+C 0x4A1E lejos del centro: no se gira
+C 0x4A26 la casilla de ese lado
+C 0x4A2A pared: no
+C 0x4A2B libre: se quita la vuelta...
+C 0x4A2C ...y se vuelve al que llamo a 0x49BD
+C 0x4A2E el rumbo nuevo
+C 0x4A36 lejos del centro: sigue
+C 0x4A3E la casilla
+C 0x4A40 de frente
+C 0x4A47 a la derecha
+C 0x4A4D media vuelta...
+C 0x4A4E ...no: a la izquierda (+3)
+C 0x4A56 media vuelta
+C 0x4A5D 0: arriba
+C 0x4A60 1: derecha
+C 0x4A63 2: abajo
+C 0x4A65 3: izquierda
+C 0x4A75 10 casillas
+C 0x4A7A la siguiente columna...
+C 0x4A7B ...3 caracteres mas alla
+C 0x4A85 10 casillas
+C 0x4A8A la siguiente fila...
+C 0x4A8B ...3 filas mas abajo
+C 0x4A98 la columna
+C 0x4A9D la -1 (0xFF)
+C 0x4AA0 la fila: 56 o mas, fuera
+C 0x4AA5 la columna -1: 0xED20 + fila
+C 0x4AB2 columnas 0-31
+C 0x4AB8 0xE600 + fila * 32 + columna
+C 0x4ACA fuera: todo carretera
+C 0x4ACC la forma: 0x4AF6 + su desplazamiento
+C 0x4AD5 la fila de arriba
+C 0x4ADA la fila siguiente de la ventana: +30
+C 0x4AE2 la del medio
+C 0x4AEE la de abajo
+C 0x4B87 B = 0x7C: los laberintos
+C 0x4B8B fila 56 o mas: fuera
+C 0x4B8F 4 bytes por fila
+C 0x4B92 columna 32 o mas: fuera
+C 0x4B97 el byte: columna / 8
+C 0x4B9E el laberinto de la ronda
+C 0x4BA7 el byte del laberinto
+C 0x4BA9 el bit: columna & 7...
+C 0x4BAF ...sale por la izquierda al acarreo
+C 0x4BB4 fuera: pared
+C 0x4BB7 la casilla
+C 0x4BBE la de arriba
+C 0x4BC4 la de arriba a la derecha
+C 0x4BCA la de la derecha
+C 0x4BD1 el mapa de formas
+C 0x4BD4 desde la columna 0, fila 0
+C 0x4BDC forma * 9: su desplazamiento en 0x4AF6
+C 0x4BE3 32 columnas
+C 0x4BEB 57 filas
+C 0x4BF1 la columna -1 (0xED20)
+C 0x4C07 X e Y: centrados en -12
+C 0x4C10 casilla: columna 15, fila 50
+C 0x4C16 parado
+C 0x4C1F 10 filas de la ventana...
+C 0x4C24 ...desde la casilla (11, 46)
+C 0x4C2F la siguiente fila de casillas: 3 filas de 30
+C 0x4C35 una fila mas abajo
+C 0x4C3E los 7 coches a cero
+C 0x4C4B los de la ronda, de la tabla
+C 0x4CCC R15 = 0x8F: el mando del puerto 1
+C 0x4CD1 RDPSG R14
+C 0x4CD6 los bits 6 y 7 a 1
+C 0x4CDE derecha (bit 7)
+C 0x4CE3 abajo (bit 6)
+C 0x4CE8 arriba (bit 5)
+C 0x4CED izquierda (bit 4)
+C 0x4CF2 espacio (bit 0)
+C 0x4CFD Z (bit 7)
+C 0x4D02 X (bit 5)
+C 0x4D09 SNSMAT
+C 0x4D11 8 registros, desde el 0
+C 0x4D16 WRTVDP
+C 0x4D1E la tabla de colores
+C 0x4D2A 0xE000-0xE7FF a cero
+C 0x4D57 los 256 patrones a la pagina 0x0800...
+C 0x4D63 ...y a la 0x1800
+C 0x4D7A girados, desde 0xE060
+C 0x4D83 los 12 dibujos del coche
+C 0x4D8F los dibujos 0x30-0x4F
+C 0x4D9B los dibujos 0x80-0xD7, y vuelve
+C 0x4DCF 9 dibujos nuevos
+C 0x4DD3 el cuarto de arriba a la izquierda (bytes 0-7)...
+C 0x4DD7 ...traspuesto, arriba a la derecha (+0x10)
+C 0x4DDC el de abajo a la izquierda, arriba a la izquierda
+C 0x4DE1 el de arriba a la derecha, abajo a la derecha (+0x18)
+C 0x4DEA el de abajo a la derecha, abajo a la izquierda (+8)
+C 0x4DF2 el dibujo siguiente
+C 0x4DFA 8 filas
+C 0x4DFF 8 bits
+C 0x4E01 el bit de la izquierda...
+C 0x4E02 ...entra en el byte de su columna
+C 0x4E0C el paso fino X (-12 a +11, un pixel cada uno) + 0x18, & 7: el pixel dentro del caracter
+C 0x4E14 su puntero en 0x4ED2
+C 0x4E21 el paso fino Y, al reves
+C 0x4E2B el comienzo, 1 a 8 bytes antes
+C 0x4E35 los 16 patrones a 0x0C00...
+C 0x4E41 ...o a 0x1C00
+C 0x4E4D la columna fina de ahora...
+C 0x4E5B ...contra la de antes (0xE08C)
+C 0x4E5E igual: mira la fila
+C 0x4E6A igual tambien: nada que volcar
+C 0x4E6E la fila nueva
+C 0x4E6F en la ventana: 0xEF00 + columna...
+C 0x4E78 ...+ 30 por fila
+C 0x4E7F la columna nueva
+C 0x4E8C y la fila
+C 0x4E9A HL = 0xEF00 + columna + 30 * fila
+C 0x4EA0 24 filas
+C 0x4EA5 la que se ve es la 0x1400...
+C 0x4EAC ...la 0x0400: se escribe en la 0x1400 y pasa a verse
+C 0x4EB7 se escribe en la 0x0400
+C 0x4EBE 23 caracteres
+C 0x4EC5 la fila siguiente de la pagina: +32
+C 0x4ECB la de la ventana: +30
+C 0x52EA la capa de banderas a la del dibujo
+C 0x52FF apagada
+C 0x531A el jugador
+C 0x5322 0xB0...
+C 0x532B ...o 0xC0, cada 16 pasos
+C 0x5330 14 filas de 8
+C 0x5335 columna 23, fila 7
+C 0x5338 en la pagina que se ve
+C 0x5347 LDIRVM una fila
+C 0x534B la fila siguiente de la capa
+C 0x5351 y de la pagina
+C 0x535D vacio: nada
+C 0x535F columna
+C 0x5362 fila
+C 0x5365 el siguiente
+C 0x536A los coches: 0xD0
+C 0x536C C + columna & 3...
+C 0x5371 ...+ 4 * (fila & 3)
+C 0x5378 la casilla de la capa: columna / 4...
+C 0x537E ...+ 8 * (fila / 4)
+C 0x538A ya hay algo
+C 0x538F encima, solo en los pasos pares
+C 0x5394 pintado
+C 0x53CB encima, solo en los impares
+C 0x53D2 la capa de banderas en blanco (0x90)
+C 0x53E2 10 banderas por coger
+C 0x53E8 viva
+C 0x53EC columna al azar, 0-31
+C 0x53F2 fila al azar, 0-55
+C 0x53FC filas 0-3...
+C 0x5400 ...y 50-55...
+C 0x540D en una pared: otra
+C 0x5413 las rocas
+C 0x541D la columna de la roca...
+C 0x5421 ...a menos de 4: mira la fila
+C 0x5427 la fila
+C 0x542D tambien: otra casilla
+C 0x542F la roca siguiente
+C 0x5436 las banderas ya puestas
+C 0x5458 la casilla de la bandera
+C 0x545E el caracter del radar: 0xA0 + cuarto de casilla
+C 0x546B en la capa
+C 0x547C 0xE0A5: su sitio en la capa de dibujo
+C 0x5482 la bandera siguiente
+C 0x5492 cogida: no
+C 0x549D X = (columna - 15) * 24...
+C 0x54AD ...+ 0x58
+C 0x54B9 Y = (fila - 50) * 24...
+C 0x54C8 ...+ 0x6F
+C 0x54D2 la ultima: la S
+C 0x54DA la penultima: la L
+C 0x54DF las demas
+C 0x54E3 dibujo y color
+C 0x54E6 la siguiente
+C 0x54EF x * 5 + 1
+C 0x54FC el registro de 16 bits
+C 0x5503 a 0, la semilla
+C 0x5506 el bit de entrada: los bits altos de H xor L...
+C 0x550A ...entran por la derecha
+C 0x5511 mas el contador
+C 0x5518 cogida: la siguiente
+C 0x551D la X, mas lo que se corrio el mapa
+C 0x5537 la Y, mas lo que se corrio
+C 0x555A la Y del sprite: 0x18 menos
+C 0x555D dibujo
+C 0x5560 color
+C 0x5562 a la lista de sprites
+C 0x5577 la X
+C 0x557C tocando al coche: cogida
+C 0x5580 la siguiente
+C 0x558E el estado
+C 0x5592 la puntuacion se borra
+C 0x5596 la puntuacion a la vista
+C 0x559F el estado...
+C 0x55A1 ...si ya era la puntuacion, nada mas
+C 0x55A5 el sonido de la bandera
+C 0x55AA la L
+C 0x55B5 la S
+C 0x55BA sin el sonido normal...
+C 0x55BD ...con el de la S
+C 0x55C1 dobla desde ahora
+C 0x55CD el dibujo de la puntuacion: 0x80, 0x88...
+C 0x55D9 doblada: +4
+C 0x55DF y en el sprite que se acaba de poner: dibujo...
+C 0x55E3 ...color 1
+C 0x55EC estado 2: puntuacion
+C 0x55F7 su casilla en el radar...
+C 0x560B ...se borra
+C 0x560E una menos por coger
+C 0x5618 era la ultima
+C 0x561D las velocidades suben
+C 0x562C viva
+C 0x5630 una de las 16 casillas: 0xE0 + 2 * (azar & 0x0F)...
+C 0x563A ...del laberinto de la ronda
+C 0x5643 columna y fila
+C 0x5646 las ya puestas...
+C 0x5652 ...en la misma casilla: otra
+C 0x5660 puesta
+C 0x5664 la siguiente
+C 0x56B6 dibujo 0x3C, color 6
+C 0x56CD la X, mas lo que se corrio el mapa
+C 0x56E6 la Y
+C 0x56FC fuera de pantalla
+C 0x570A la Y del sprite
+C 0x5712 a la lista
+C 0x5720 tocando al coche...
+C 0x572D ...choque
+C 0x573E DE = A con signo
+C 0x5745 los 7
+C 0x574E la X de pantalla
+C 0x5760 A sigue igual
+C 0x5774 la Y de pantalla
+C 0x5789 la tregua baja hasta 0
+C 0x5793 los 7 coches: 6 llamadas y el ultimo cayendo dentro
+C 0x57AE girando por el humo
+C 0x57B3 sin gasolina el jugador: se mueven
+C 0x57B9 velocidad 0: quietos
+C 0x57C4 la espera
+C 0x57CA aun esperando
+C 0x57D2 se queda en 0
+C 0x57E9 cada dos centros
+C 0x57EF la siguiente vez, a los dos
+C 0x57FF D = columna del jugador - la suya
+C 0x580A mas lejos en columnas
+C 0x5813 ...o abajo
+C 0x5816 media vuelta: no
+C 0x5820 libre: tomado
+C 0x5826 derecha...
+C 0x582C ...o izquierda
+C 0x5851 arriba o abajo
+C 0x585E el de ahora
+C 0x5866 a la derecha
+C 0x586C a la izquierda
+C 0x5873 media vuelta
+C 0x587F media vuelta: no
+C 0x588A el rumbo: bit 0 vertical u horizontal
+C 0x5891 bit 1
+C 0x5894 rumbo 3: el paso fino Y se centra en 0x0C...
+C 0x58A5 ...y la Y de pantalla le sigue
+C 0x58B6 sin gasolina el jugador, 0x0300
+C 0x58BF la X fina menos la velocidad
+C 0x58CF lo que se movio, en pixeles
+C 0x58D9 por debajo de 0: la casilla de la izquierda
+C 0x58E6 la X de pantalla
+C 0x58F6 rumbo 1: Y centrada
+C 0x5921 la X fina mas la velocidad
+C 0x5939 0x18 o mas: la casilla de la derecha
+C 0x5959 rumbo 0: X centrada
+C 0x5984 la Y fina menos la velocidad
+C 0x599E por debajo de 0: la de arriba
+C 0x59AB la Y de pantalla
+C 0x59BB rumbo 2: X centrada
+C 0x59E6 la Y fina mas la velocidad
+C 0x59FE la de abajo
+C 0x5A1B la espera...
+C 0x5A1F ...acabada: estado 1
+C 0x5A24 cada dos...
+C 0x5A28 ...el dibujo da un paso de 4
+C 0x5A3C fuera de pantalla: no se pinta
+C 0x5A57 visible: decide en el siguiente centro
+C 0x5A5B la Y del sprite
+C 0x5A64 dibujo
+C 0x5A69 color
+C 0x5A71 tocando al jugador...
+C 0x5A7E ...sin tregua...
+C 0x5A84 ...choque
+C 0x5A8A las 9 nubes
+C 0x5A96 la X de la nube...
+C 0x5AA0 ...y la Y, a menos de 5
+C 0x5AAA la nube se va
+C 0x5AAE girando
+C 0x5AB2 en sentido contrario
+C 0x5ABC 120 pasos
+C 0x5ACE girando: no endereza el dibujo
+C 0x5AD6 cada dos pasos
+C 0x5ADC el dibujo hacia su rumbo, como el del jugador
+C 0x5B09 esperando: no choca con los otros
+C 0x5B0F IY: el siguiente coche
+C 0x5B18 vacio: se acabo
+C 0x5B24 X: la diferencia + 12...
+C 0x5B37 ...entre 0 y 0x18
+C 0x5B40 Y: lo mismo
+C 0x5B5C media vuelta y espera
+C 0x5B6C el otro, al reves que este...
+C 0x5B71 ...salvo que ya lo fuera
+C 0x5B79 y espera
+C 0x5B84 esperando: no
+C 0x5B8F las rocas
+C 0x5B93 X: la diferencia + 12
+C 0x5BAF Y
+C 0x5BCB media vuelta y espera
+C 0x5BDC la roca siguiente
+C 0x5BE5 columna y fila del coche
+C 0x5BEB bit 0: horizontal
+C 0x5BEE 3: izquierda
+C 0x5BF5 1: derecha
+C 0x5BF9 2: abajo
+C 0x5BFC 0: arriba
+C 0x5C06 sin nubes por soltar
+C 0x5C0B el paso fino X...
+C 0x5C14 ...entre -14 y +14
+C 0x5C19 el Y
+C 0x5C27 la casilla del coche
+C 0x5C2F las 9 nubes
+C 0x5C3B su X: en el sitio del coche (0x50-0x5F)...
+C 0x5C44 ...y su Y (0x67-0x76): ya hay una
+C 0x5C52 la siguiente de la rueda
+C 0x5C59 tras la 9a, la 1a
+C 0x5C6B viva
+C 0x5C72 X 0x0058
+C 0x5C78 Y 0x006F
+C 0x5C7D una menos por soltar
+C 0x5C81 el sonido del humo
+C 0x5C93 la X, mas lo que se corrio el mapa
+C 0x5CAA fuera: se borra
+C 0x5CB4 la Y
+C 0x5CD4 la Y del sprite
+C 0x5CDD dibujo 0x40
+C 0x5CE0 color 15
+C 0x5CEE fuera de pantalla: se borra
+C 0x655A la pagina 0x0400 en blanco
+C 0x6566 se ve la 0x0400
+C 0x6569 los colores de 0x80-0xFF: 0x50 (azul claro)
+C 0x6574 los patrones del titulo en las dos paginas
+C 0x658C el logotipo, filas 5 a 11
+C 0x6598 "SCORE      HI-SCORE", fila 0
+C 0x65A4 los puntos...
+C 0x65AA ...en la fila 1, columna 3
+C 0x65B6 el record...
+C 0x65BC ...en la fila 1, columna 16
+C 0x65C8 "PUSH SPACE KEY", fila 14
+C 0x65D4 "namcot", fila 17
+C 0x65E0 el (C), fila 20
+C 0x65EC "ALL RIGHTS RESERVED", fila 22, y vuelve
+C 0x672A "SCORE"
+C 0x672D fila 2, columna 23...
+C 0x6730 ...de la pagina que se ve
+C 0x673D 8 pasos de cada 16...
+C 0x6742 ...se escribe (en mitad de 0x6759)...
+C 0x6744 ...y los otros 8, espacios
+C 0x6747 FILVRM
+C 0x674A sigue en mitad de 0x6759
+C 0x6759 "SCORE" en la fila 2, columna 23...
+C 0x675F ...de la pagina que se ve
+C 0x676C LDIRVM
+C 0x6771 dos filas antes, la 0
+C 0x6776 "HI_SCORE"
+C 0x677F los puntos
+C 0x6787 en la fila 3
+C 0x6795 el record
+C 0x679C en la fila 1
+C 0x67AA 8 blancos hacia atras desde 0xE1F8
+C 0x67B5 los bytes a cero de delante...
+C 0x67BB ...se saltan, dejando sus 2 blancos
+C 0x67C0 todo a cero: el ultimo byte, "00"
+C 0x67C4 la cifra alta...
+C 0x67CA ...sin cero por delante
+C 0x67CE la baja
+C 0x67D4 el resto, las dos cifras
+C 0x67E6 el valor de la bandera
+C 0x67F0 BCD: centenas en 0xE0B3...
+C 0x67F6 ...con el acarreo hacia 0xE0B1
+C 0x6817 10 puntos: 0x10 en 0xE0B4
+C 0x6827 y el marcador
+C 0x682D el byte de las decenas de millar
+C 0x6830 20.000...
+C 0x6834 ...y ninguna dada
+C 0x683D 80.000...
+C 0x6841 ...y una dada
+C 0x6848 una dada mas
+C 0x6849 el sonido de la vida
+C 0x684E una vida mas
+C 0x6855 el record, byte a byte desde el alto
+C 0x685F menor: nada
+C 0x6860 igual: ese byte y el siguiente
+C 0x6863 mayor: el resto se copia
+C 0x686F vidas * 2 caracteres antes de 0x68B6
+C 0x6881 fila 21, columna 23, pagina 0x0400...
+C 0x688C ...y 0x1400
+C 0x6896 la fila de abajo: 0x10 mas en la tabla
+C 0x689B fila 22
+C 0x68DC el PSG en reposo
+C 0x68ED la musica de la ronda
+C 0x68F0 elige efecto
+C 0x68F3 la salida
+C 0x68F6 el fin de ronda
+C 0x68F9 la melodia de desafio
+C 0x68FC el efecto
+C 0x68FF la cuenta
+C 0x6902 el choque, que lo pisa todo
+C 0x6905 R0-R11 al PSG
+C 0x690D WRTPSG
+C 0x6913 la envolvente: R12...
+C 0x6919 WRTPSG
+C 0x691F ...R13, y vuelve
+C 0x6926 el principio de la melodia
+C 0x692D la primera duracion
+C 0x6931 la envolvente
+C 0x6938 sin melodia: preparada
+C 0x6942 la nota
+C 0x6944 0xFF: acabada
+C 0x6947 el volumen de la envolvente...
+C 0x694F ...al canal C
+C 0x6955 la duracion
+C 0x6958 la nota siguiente: su duracion...
+C 0x695C ...y la nota
+C 0x6962 la envolvente vuelve a empezar
+C 0x696A el periodo...
+C 0x6971 ...al canal C
+C 0x6976 0xE562: 1 empieza, 2 suena, 0 nada
+C 0x697C los demas sonidos, callados
+C 0x699B sonando
+C 0x69A0 R0-R10 del choque
+C 0x69AB la envolvente
+C 0x69B2 0: nada
+C 0x69B4 R0-R7 del choque, cada cuadro
+C 0x69BF el volumen de la envolvente
+C 0x69C7 0xFF: acabado (0xE562 a 0)
+C 0x69CD a los tres canales
+C 0x69E1 la escala, al principio
+C 0x69EB la primera duracion
+C 0x69EF sin cuenta: preparada
+C 0x69FB la nota
+C 0x69FD 0xFF: preparada otra vez
+C 0x6A00 la duracion
+C 0x6A03 la siguiente
+C 0x6A0D el periodo...
+C 0x6A16 ...al canal B
+C 0x6A1A volumen 12
+C 0x6A20 la envolvente al principio
+C 0x6A26 quiere borrar 0xE542 (efecto acabado), pero escribe en 0xE547: el puntero queda en 0x6D00
+C 0x6A2B sin efecto
+C 0x6A31 la nota
+C 0x6A36 0xFF: acabado
+C 0x6A3D los cuadros de la nota
+C 0x6A40 acabada: la cuenta de nuevo...
+C 0x6A45 ...la nota siguiente...
+C 0x6A49 ...y la envolvente al principio
+C 0x6A4F el periodo...
+C 0x6A5B ...al canal C
+C 0x6A5F el volumen de la envolvente
+C 0x6A6A los canales A y B callados
+C 0x6A71 la bandera
+C 0x6A7E el efecto: en marcha...
+C 0x6A83 ...su lista...
+C 0x6A87 ...y 2 cuadros por nota
+C 0x6A8E la S
+C 0x6A9E la vida extra
+C 0x6AB5 4 cuadros por nota
+C 0x6ABB el humo
+C 0x6AD8 la alarma, solo una vez
+C 0x6ADD ya sonada
+C 0x6AE8 15 cuadros por nota
+C 0x6AF4 la salida
+C 0x6AFB un cuadro
+C 0x6AFE aun suena
+C 0x6B00 acabada: preparada otra vez
+C 0x6B5C el canal A: la nota
+C 0x6B61 la duracion
+C 0x6B64 acabada: la siguiente
+C 0x6B70 0xFF: acabada
+C 0x6B73 el periodo...
+C 0x6B82 ...al canal A
+C 0x6B86 volumen 12
+C 0x6B8B el canal B
+C 0x6BAE ...al canal B
+C 0x6BB7 el canal C
+C 0x6BDA ...al canal C
+C 0x6BE4 una vuelta mas
+C 0x6BEA la tercera: la de entrada
+C 0x6BEE el estribillo: canal A...
+C 0x6BF9 ...su envolvente...
+C 0x6C01 ...canal B...
+C 0x6C0B ...y su envolvente
+C 0x6C22 desafio
+C 0x6C2B entrada normal: canal A
+C 0x6C3E canal B
+C 0x6C50 entrada de desafio: canal A (el del estribillo)
+C 0x6C63 canal B
+C 0x6C75 sin musica: preparada
+C 0x6C7F la nota del canal A
+C 0x6C84 la duracion
+C 0x6C87 acabada: la siguiente...
+C 0x6C93 ...y la envolvente al principio
+C 0x6C9C 0xFF: la vuelta
+C 0x6CA2 el periodo...
+C 0x6CB0 ...al canal A
+C 0x6CB4 el volumen de la envolvente
+C 0x6CBD al canal A
+C 0x6CC2 la nota del canal B
+C 0x6CD6 envolvente B al principio
+C 0x6CDF el periodo...
+C 0x6CEE ...al canal B
+C 0x6CF2 el volumen de la envolvente
+C 0x6CFB al canal B
+C 0x7125 el ritmo
+C 0x712A vuelta a empezar
+C 0x712E las decimas
+C 0x7133 cada 10, una unidad
+C 0x7136 10 o mas: sin alarma
+C 0x713B a 0: nada
+C 0x713D los colores de la gasolina: rojo
+C 0x7150 la alarma ya sonada...
+C 0x7156 ...ronda acabada...
+C 0x715C ...o la L: sin alarma
+C 0x7162 la alarma
+C 0x7167 una unidad menos
+C 0x716A acabada: sin gasolina
+C 0x716F 8 blancos
+C 0x717C la gasolina: menos de 7...
+C 0x7183 ...un solo caracter a medias (0xEF-0xF5)
+C 0x7189 el ultimo: el borde lleno (0xEE)
+C 0x718C 8 por caracter lleno
+C 0x7190 lleno
+C 0x7194 el resto, a medias (0xE8-0xEF)
+C 0x7197 fila 6, columna 23 de la 0x0400...
+C 0x71A3 ...y de la 0x1400
+C 0x71AF la ronda...
+C 0x71B4 ...hasta la 19
+C 0x71B6 20 en adelante: (ronda & 3) + 16, las 16-19
+C 0x71BA (ronda - 1) * 4
+C 0x71C4 rocas
+C 0x71C9 coches rojos * 0x10
+C 0x71CE ritmo de la gasolina
+C 0x71D3 juego de velocidades
+C 0x71DB su principio
+C 0x71E4 las banderas por coger: 6 o mas
+C 0x71EB 3-5: el segundo par
+C 0x71F3 menos de 3: el tercero
+C 0x71F7 la de los coches rojos
+C 0x7201 la maxima del jugador
+C 0x6C82 HL: la cuenta de la nota
+C 0x6C83 la cuenta, antes de bajar
+C 0x6C8A la duracion de la siguiente...
+C 0x6C8B ...a la cuenta
+C 0x6C8C DE: la nota siguiente
+C 0x6C8D guardada en 0xE512...
+C 0x6C8F ...y 0xE513
+C 0x6C96 la envolvente A en 0xE515...
+C 0x6C98 ...y 0xE516
+C 0x6C9A HL de vuelta a la cuenta
+C 0x6CA5 DE = 0x7093 + nota
+C 0x6CAB el periodo: byte bajo...
+C 0x6CAE ...y alto
+C 0x6CB5 el puntero de la envolvente
+C 0x6CB8 el volumen
+C 0x6CB9 un paso mas...
+C 0x6CBA ...guardado
+C 0x6CC4 HL: la cuenta del canal B
+C 0x6CC7 baja
+C 0x6CCA la siguiente: su duracion...
+C 0x6CCF ...y la nota
+C 0x6CD0 guardada
+C 0x6CE3 DE = 0x7093 + nota
+C 0x6CE9 el periodo
+C 0x6CF5 el puntero de la envolvente B
+C 0x6CF6 el volumen
+C 0x6CF8 un paso mas, guardado
+C 0x6B5D el puntero de la nota del canal A
+C 0x6B60 HL: su cuenta
+C 0x6B67 la duracion de la siguiente
+C 0x6B6A DE: la nota siguiente, guardada
+C 0x6B71 0xFF...
+C 0x6B72 ...devuelve A = 0
+C 0x6B77 DE = 0x7093 + nota
+C 0x6B7D el periodo
+C 0x6B8C el puntero del canal B
+C 0x6B90 su cuenta
+C 0x6B93 la siguiente
+C 0x6B9F la nota (el 0xFF de B no se mira)
+C 0x6BA3 DE = 0x7093 + nota
+C 0x6BA9 el periodo
+C 0x6BB8 el puntero del canal C
+C 0x6BBC su cuenta
+C 0x6BBF la siguiente
+C 0x6BCB la nota
+C 0x6BCF DE = 0x7093 + nota
+C 0x6BD5 el periodo
+C 0x6B34 0xE530: parada
+C 0x6B39 canal A: 0x6EAC...
+C 0x6B41 ...con su primera duracion
+C 0x6B45 canal B: 0x6EAA
+C 0x6B4C su duracion
+C 0x6B50 canal C: 0x6EA8
+C 0x6B57 su duracion
+C 0x6B28 el fin de ronda
+C 0x6B2F un cuadro
+C 0x6B32 aun suena
+C 0x6B03 0xE520: parada
+C 0x6B06 canal A: 0x706E...
+C 0x6B0D ...con su primera duracion
+C 0x6B11 canal B: 0x704E
+C 0x6B18 su duracion
+C 0x6B1C canal C: 0x701C
+C 0x6B23 su duracion
+C 0x6BE7 0xE511
+C 0x6BF1 0xE512: canal A
+C 0x6BF6 la duracion
+C 0x6BF7 en 0xE514
+C 0x6BFC 0xE515: envolvente A
+C 0x6C04 0xE517: canal B
+C 0x6C09 la duracion
+C 0x6C0A en 0xE519
+C 0x6C0E 0xE51A: envolvente B
+C 0x6C16 y suena ya
+C 0x6C19 la de entrada...
+C 0x6C1C ...y suena ya
+C 0x6C21 0xE511 a 0
+C 0x6C2E 0xE512
+C 0x6C33 la duracion...
+C 0x6C35 ...en 0xE514
+C 0x6C39 0xE515
+C 0x6C41 0xE517
+C 0x6C46 la duracion...
+C 0x6C47 ...en 0xE519
+C 0x6C4C 0xE51A
+C 0x6C54 0xE512
+C 0x6C58 la duracion...
+C 0x6C5A ...en 0xE514
+C 0x6C5F 0xE515
+C 0x6C66 0xE517
+C 0x6C6B la duracion...
+C 0x6C6C ...en 0xE519
+C 0x6C71 0xE51A
+C 0x69F6 el puntero
+C 0x69FA HL: la cuenta
+C 0x6A06 la duracion de la siguiente
+C 0x6A09 guardada
+C 0x6A13 DE: el periodo
+C 0x6979 1: empieza
+C 0x6983 la musica del fin
+C 0x6986 la bandera
+C 0x6989 la S
+C 0x698C el efecto en curso
+C 0x698F el humo
+C 0x6992 la cuenta
+C 0x6995 la vida extra
+C 0x6998 la alarma
+C 0x69A6 11 registros
+C 0x69B3 0xFF: nada
+C 0x69C2 el volumen
+C 0x69C3 un paso mas
+C 0x69D0 R8...
+C 0x69D2 ...R9...
+C 0x69D4 ...y R10
+C 0x411A ...de la pagina 0x0400...
+C 0x4120 ...y de la 0x1400
+C 0x4126 256 bytes: 32 caracteres
+C 0x4129 a 0
+C 0x412A FILVRM
+C 0x4130 256 bytes
+C 0x4134 FILVRM
+C 0x413D 0x80 bytes: 16 patrones
+C 0x4140 LDIRVM
+C 0x4149 0x80
+C 0x414C LDIRVM
+C 0x4158 0x80
+C 0x415E pagina 0x1400
+C 0x4164 LDIRVM
+C 0x416A 0xC0
+C 0x4176 0xD0 de la 0x1400...
+C 0x4182 0xD0
+C 0x418E en la 0x1400
+C 0x419A 0xE0
+C 0x41A0 LDIRVM
+C 0x41A6 0xE0 de la 0x1400
+C 0x41AC LDIRVM
+C 0x41B5 bits 2-3...
+C 0x41B7 ...a 0-3
+C 0x41BE juego 1
+C 0x41C4 juego 2
+C 0x41CD 16 grupos de 8 caracteres
+C 0x4D14 el contador y el registro
+C 0x4D15 el valor
+C 0x4D19 B: los que quedan
+C 0x4D1B el registro siguiente
+C 0x4D21 en 0x0780
+C 0x4D24 32 grupos
+C 0x4D27 LDIRVM
+C 0x4D30 a 0
+C 0x4D32 2 KB
+C 0x4D3A en 0xE000
+C 0x4D3D 0x100 bytes
+C 0x4D45 B = 1: 0x100 bytes, los caracteres 0x20-0x3F
+C 0x4D49 otra vez: 0x40-0x5F
+C 0x4D4E LDIR
+C 0x4D50 y 0x60-0x7F; 0x80-0xFF quedan a cero
+C 0x4D5A pagina 0x0800
+C 0x4D5D 2 KB
+C 0x4D60 LDIRVM
+C 0x4D66 pagina 0x1800
+C 0x4D6C LDIRVM
+C 0x4D72 ...en 0xE000
+C 0x4D75 0x60 bytes
+C 0x4D7D desde los 3 primeros
+C 0x4D80 los otros 9
+C 0x4D86 en 0x3000
+C 0x4D89 12 dibujos
+C 0x4D8C LDIRVM
+C 0x4D92 en 0x3180
+C 0x4D95 0x100 bytes
+C 0x4D98 LDIRVM
+C 0x4D9E en 0x3400
+C 0x4DA1 0x2C0 bytes
+C 0x4DA4 LDIRVM, y vuelve
+C 0x4865 el paso fino Y centrado
+C 0x4869 lo que se movio en Y (el centrado)...
+C 0x4874 sin acarreo para restar
+C 0x4875 la parte alta de antes
+C 0x4876 X - velocidad
+C 0x4878 guardada
+C 0x488E 3 caracteres...
+C 0x4890 ...de patron fino
+C 0x4894 la columna del coche
+C 0x4898 hasta el final de la ventana (0xF283)...
+C 0x489B ...todo menos los 3 ultimos
+C 0x489E corrido 3 a la derecha
+C 0x48A3 la columna - 4...
+C 0x48A8 ...y la fila - 4
+C 0x48AC H columna, L fila
+C 0x48B0 pinta 10 casillas hacia abajo
+C 0x48B6 el paso fino X
+C 0x48B8 +12...
+C 0x48BD ...o -12
+C 0x48BF centrado
+C 0x48C2 lo que se movio en X...
+C 0x48C5 ...lo corre en los rojos
+C 0x48CE sin acarreo
+C 0x48CF la parte alta de antes
+C 0x48D0 Y - velocidad
+C 0x48D2 guardada
+C 0x48D5 lo que se movio en Y...
+C 0x48D9 ...lo corre en los rojos
+C 0x48E2 el paso fino de la casilla nueva
+C 0x48E8 3 filas...
+C 0x48EA ...de patron fino
+C 0x48EE la fila del coche
+C 0x48F2 hasta el final de la ventana...
+C 0x48F5 ...todo menos las 3 ultimas filas
+C 0x48F8 bajado 3 filas
+C 0x48FD la columna - 4...
+C 0x4902 ...y la fila - 4
+C 0x490A pinta 10 casillas a la derecha
+C 0x490D el paso fino X
+C 0x4912 +12...
+C 0x4917 ...o -12
+C 0x4919 centrado
+C 0x491C lo que se movio en X...
+C 0x491F ...a los rojos
+C 0x4928 la parte alta de antes
+C 0x4929 Y + velocidad
+C 0x492A guardada
+C 0x492D lo que se movio en Y...
+C 0x4931 ...a los rojos
+C 0x493A el paso fino de la casilla nueva
+C 0x4940 3 filas menos de patron fino
+C 0x4946 la fila del coche
+C 0x494A desde el principio de la ventana...
+C 0x494D ...todo menos las 3 primeras filas
+C 0x4950 subido 3 filas
+C 0x4955 la columna - 4...
+C 0x495A ...y la fila + 5
+C 0x4962 pinta 10 casillas a la derecha
+C 0x4965 el paso fino Y
+C 0x496A +12...
+C 0x496F ...o -12
+C 0x4971 centrado
+C 0x4974 lo que se movio en Y...
+C 0x4977 ...a los rojos
+C 0x4980 la parte alta de antes
+C 0x4981 X + velocidad
+C 0x4982 guardada
+C 0x4985 lo que se movio en X...
+C 0x4989 ...a los rojos
+C 0x4992 el paso fino de la casilla nueva
+C 0x4998 3 caracteres menos de patron fino
+C 0x499E la columna del coche
+C 0x49A2 desde el principio de la ventana...
+C 0x49A5 ...todo menos los 3 primeros
+C 0x49A8 corrido 3 a la izquierda
+C 0x49AD la columna + 5...
+C 0x49B2 ...y la fila - 4
+C 0x49BA pinta 10 casillas hacia abajo
+C 0x47FB fuera del centro (+-10)
+C 0x47FD D: la Y fina
+C 0x47FE la columna del coche...
+C 0x4802 ...+1 si la X fina pasa de +10, -1 si de -10
+C 0x4806 B
+C 0x4807 la fila
+C 0x480D L = fila
+C 0x480E H = columna
+C 0x4815 ante pared, otro
+C 0x4824 la parte alta...
+C 0x4827 ...y la baja...
+C 0x482B ...ya en la maxima
+C 0x4833 guardada
+C 0x4838 sin gasolina: frena
+C 0x4845 guardada
+C 0x4849 el rumbo
+C 0x4851 1: derecha
+C 0x4855 2: abajo
+C 0x4AA8 + fila
+C 0x4AAE la forma
+C 0x4ABA fila * 32...
+C 0x4AC0 ...+ columna
+C 0x4AC6 la forma
+C 0x4ACF + forma
+C 0x4AD8 los 3 de arriba
+C 0x4AE4 los 3 del medio
+C 0x4AF0 los 3 de abajo
+C 0x4AF2 HL, DE y BC como estaban
+C 0x4E54 ...+ 0x1F...
+C 0x4E56 ...entre 8: la columna fina (0-7)
+C 0x4E5F DE: el paso fino Y
+C 0x4E61 0xE08D: la fila fina
+C 0x4E62 el paso fino Y...
+C 0x4E63 ...+ 0x18...
+C 0x4E65 ...entre 8
+C 0x4E7C una fila de menos, que el bucle resta
+C 0x4E81 DE: el paso fino Y
+C 0x4E84 la Y fina...
+C 0x4E9B la fila: lista
+C 0x4E9D + 30
+C 0x4EC1 LDIRVM
+C 0x4EC9 DE: la fila siguiente de la VRAM
+C 0x4ECD + 30
+C 0x536D el cuarto de la columna
+C 0x5372 el de la fila, * 4
+C 0x5379 la columna / 4 (8 columnas)
+C 0x537F la fila / 4, * 8
+C 0x5384 0xEE80 + casilla
+C 0x5395 y vuelve
+C 0x5396 vacio: nada
+C 0x539B columna
+C 0x539E fila
+C 0x53A1 el siguiente
+C 0x53A6 los coches: 0xD0
+C 0x53A8 el cuarto de la columna
+C 0x53AD + 4 * el de la fila
+C 0x53B4 la columna / 4
+C 0x53BA + 8 * (fila / 4)
+C 0x53C0 0xEE80 + casilla
+C 0x53C6 ya hay algo
+C 0x53D0 pintado
+C 0x4B90 * 4
+C 0x4B9A 0-3
+C 0x4B9C + fila * 4
+C 0x4BA1 bits 2-3...
+C 0x4BA3 ...0-3
+C 0x4BA5 0x7C + laberinto
+C 0x4BAA la columna & 7...
+C 0x4BAC ...+ 1 desplazamientos
+C 0x4BB0 el bit, al acarreo
+C 0x4BB2 BC como estaba
+C 0x54A0 la columna - 15
+C 0x54A7 * 3
+C 0x54AA * 8: * 24
+C 0x54AE + 0x58
+C 0x54B4 X baja...
+C 0x54B6 ...y alta
+C 0x54BB la fila - 50
+C 0x54C2 * 3
+C 0x54C5 * 8
+C 0x54CB + 0x6F
+C 0x54CE Y baja...
+C 0x54D0 ...y alta
+C 0x54D7 B = 1: la ultima en ponerse
+C 0x54DD B = 2: la penultima
+C 0x54E1 color 2
+C 0x5684 la columna - 15
+C 0x568B * 3
+C 0x568E * 8
+C 0x5692 + 0x58
+C 0x5698 X baja
+C 0x569A y alta
+C 0x569F la fila - 50
+C 0x56A6 * 3
+C 0x56A9 * 8
+C 0x56AC + 0x6F
+C 0x56B2 Y baja
+C 0x56B4 y alta
+C 0x56B9 color
+C 0x56BB la siguiente
+C 0x5896 lo que le falta a la Y fina para el centro
+C 0x5899 ya centrada
+C 0x589B centrada
+C 0x589F con signo...
+C 0x58A8 la Y de pantalla...
+C 0x58AB ...se mueve lo mismo
+C 0x58AC guardada
+C 0x58B2 la velocidad de los rojos
+C 0x58C2 la X fina
+C 0x58C5 sin acarreo
+C 0x58C6 la parte alta de antes
+C 0x58C7 menos la velocidad
+C 0x58C9 guardada
+C 0x58D2 con signo
+C 0x58DD + 0x18...
+C 0x58E3 ...en la columna de la izquierda
+C 0x58EC la X de pantalla, lo mismo
+C 0x58ED guardada
+C 0x58F8 lo que falta para el centro
+C 0x58FD centrada
+C 0x5901 con signo
+C 0x590D la Y de pantalla
+C 0x5914 la velocidad de los rojos
+C 0x5924 la X fina
+C 0x5927 la parte alta de antes
+C 0x5928 mas la velocidad
+C 0x5929 guardada
+C 0x5932 con signo
+C 0x593E - 0x18...
+C 0x5943 ...en la de la derecha
+C 0x594C la X de pantalla
+C 0x594D guardada
+C 0x595B lo que falta a la X fina para el centro
+C 0x5960 centrada
+C 0x5964 con signo
+C 0x5970 la X de pantalla
+C 0x5977 la velocidad de los rojos
+C 0x5987 la Y fina
+C 0x598B la parte alta de antes
+C 0x598C menos la velocidad
+C 0x598E guardada
+C 0x5997 con signo
+C 0x59A2 + 0x18...
+C 0x59A8 ...en la fila de arriba
+C 0x59B1 la Y de pantalla
+C 0x59B2 guardada
+C 0x59BD lo que falta para el centro
+C 0x59C2 centrada
+C 0x59C6 con signo
+C 0x59D2 la X de pantalla
+C 0x59D9 la velocidad de los rojos
+C 0x59E9 la Y fina
+C 0x59EC la parte alta de antes
+C 0x59ED mas la velocidad
+C 0x59EE guardada
+C 0x59F7 con signo
+C 0x5A03 - 0x18...
+C 0x5A08 ...en la de abajo
+C 0x5A11 la Y de pantalla
+C 0x5A12 guardada
+C 0x5A2D 0x30: vuelta entera
+C 0x5A38 a la marcha normal
+C 0x5A45 la X de pantalla
+C 0x5A4E la Y de pantalla
+C 0x5A5D a la lista
+C 0x5A6E fin de la lista
+C 0x5A75 lejos en Y
+C 0x5A77 la X
+C 0x5A7C lejos en X
+C 0x5A8E las 9 nubes
+C 0x5A90 la nube...
+C 0x5A94 ...vacia: la siguiente
+C 0x5A9E lejos en X
+C 0x5AA8 lejos en Y
+C 0x5AC0 3: decidira en cuanto llegue a un centro
+C 0x5AC7 la nube siguiente
+C 0x5AE2 rumbo * 12...
+C 0x5AE6 ...menos el dibujo de ahora
+C 0x5AE7 ya mira a su rumbo
+C 0x5AE9 0 a 0x2F
+C 0x5AED mas de media vuelta: hacia atras
+C 0x5AF1 un paso atras...
+C 0x5AF6 ...del 0 al 0x2C
+C 0x5AFE un paso adelante...
+C 0x5B05 ...del 0x2C al 0
+C 0x5B13 el siguiente
+C 0x5B1E el coche siguiente
+C 0x5B2A X del otro
+C 0x5B31 la resta
+C 0x5B3C ...si no, el siguiente
+C 0x5B46 Y del otro
+C 0x5B4D la resta
+C 0x5B53 entre -12 y +12
+C 0x5B61 media vuelta
+C 0x5B64 120 pasos de espera
+C 0x5B68 decide en el siguiente centro
+C 0x5B76 el otro: media vuelta
+C 0x5B7D decide en el siguiente centro
+C 0x5B81 y sigue con el siguiente
+C 0x5B89 sin rocas en la ronda
+C 0x5B8E cuantas
+C 0x5B99 X de la roca
+C 0x5BA0 la resta
+C 0x5BA6 entre -12 y +12
+C 0x5BB5 Y de la roca
+C 0x5BBC la resta
+C 0x5BC2 entre -12 y +12
+C 0x5BD0 media vuelta
+C 0x5BD3 120 pasos
+C 0x5BD7 decide en el siguiente centro
+C 0x5BE4 C: el rumbo
+C 0x5BEF bit 1
+C 0x5C01 acarreo: pared
+C 0x5C04 A, el rumbo
+C 0x5C0F positivo
+C 0x5C1D positivo
+C 0x5C32 9
+C 0x5C34 vacia: la siguiente
+C 0x5C4A la siguiente
+C 0x5C62 la primera
+C 0x5C65 la ultima usada
+C 0x5C6E columna
+C 0x5C70 fila
+C 0x5C7B (alta)
+C 0x5C8B 9 nubes
+C 0x5C91 vacia
+C 0x5C99 con signo
+C 0x5CA3 + la X
+C 0x5CA4 guardada
+C 0x5CBA con signo
+C 0x5CC4 + la Y
+C 0x5CC5 guardada
+C 0x5CDA X
+C 0x5CE3 fin de la lista
+C 0x5CE6 la siguiente
+C 0x5516 10 banderas
+C 0x5524 lo que se corrio en X, con signo
+C 0x552E + la X de la bandera
+C 0x5531 guardada
+C 0x553B lo que se corrio en Y, con signo
+C 0x5545 + la Y
+C 0x5549 guardada
+C 0x554E parte alta de X o Y: fuera
+C 0x5550 X de 0xA9 o mas: el sprite pisaria el marcador (la ventana mide 23 caracteres, 184 pixeles)
+C 0x5556 Y de 0xE0 o mas: fuera
+C 0x5565 Y
+C 0x5567 X
+C 0x5569 dibujo
+C 0x556B color
+C 0x556D fin de la lista
+C 0x557F BC del bucle
+C 0x5583 la siguiente: 16 bytes mas
+C 0x558A el principio de la bandera
+C 0x558F estaba en 1 (viva): se queda
+C 0x5598 estado 1, dibujo...
+C 0x5599 HL: el dibujo
+C 0x559B el estado
+C 0x55A9 el dibujo
+C 0x55AE la L: la cuenta de la gasolina
+C 0x55B3 sin sonar como las demas
+C 0x55C9 una cogida mas
+C 0x55D0 ...+ 0x78
+C 0x55DD el dibujo de la bandera pasa a la puntuacion
+C 0x55F3 suma
+C 0x55F8 columna
+C 0x55FA fila
+C 0x55FB su casilla en la capa: columna / 4 ...
+C 0x5605 ...+ 8 * (fila / 4)
+C 0x5615 quedan mas
+C 0x561A ronda acabada
+C 0x5620 la siguiente
+C 0x56C7 las rocas de la ronda
+C 0x56CB ninguna
+C 0x56CC cuantas
+C 0x56D0 la X
+C 0x56D4 lo que se corrio, con signo
+C 0x56DE + X
+C 0x56E1 guardada
+C 0x56EB lo que se corrio en Y, con signo
+C 0x56F5 + Y
+C 0x56F9 guardada
+C 0x5700 X de 0xA9 o mas
+C 0x5705 Y de 0xE0 o mas
+C 0x570E dibujo
+C 0x5710 color
+C 0x5715 Y
+C 0x5717 X
+C 0x5719 dibujo
+C 0x571B color
+C 0x571D fin de la lista
+C 0x5726 la X
+C 0x5732 HL
+C 0x5734 la siguiente
+C 0x5459 columna...
+C 0x545B ...y fila de la bandera
+C 0x545C HL: el siguiente campo
+C 0x545F columna & 3
+C 0x5462 fila...
+C 0x5463 ...* 4
+C 0x5465 + columna & 3
+C 0x5466 0-15
+C 0x5468 + 0xA0
+C 0x546E columna...
+C 0x546F ...entre 4...
+C 0x5473 ...+ 0xEE00
+C 0x5475 fila...
+C 0x5476 ...* 2 (de 4 en 4, * 8)
+C 0x5479 +
+C 0x5481 HL de la bandera
+C 0x5485 al bloque siguiente
+C 0x5488 una menos
+C 0x5409 columnas 10-20: otra
+C 0x53F7 56 o mas: otra
+C 0x5412 DE: columna y fila
+C 0x5419 ninguna roca
+C 0x541A cuantas
+C 0x5420 la diferencia + 3: menos de 7 es "a menos de 4"
+C 0x5428 la diferencia en filas
+C 0x5439 las ya puestas: 10 - las que faltan
+C 0x543F la columna...
+C 0x5442 ...a menos de 4
+C 0x5449 la fila
+C 0x544A ...a menos de 4: otra
+C 0x5451 la siguiente
+C 0x55E8 el principio del bloque
+C 0x55F6 la bandera
+C 0x5609 + 8 * (fila / 4)
+C 0x5611 una menos
+C 0x5612 guardada
+C 0x5399 nada
+C 0x53A4 IX: el siguiente
+C 0x53AB + columna & 3
+C 0x53B0 & 0x0C
+C 0x53B2 + 0xD0
+C 0x53B3 C: el caracter
+C 0x53B9 L
+C 0x53BB fila * 2...
+C 0x53BC ...& 0x78: (fila / 4) * 8
+C 0x53BE + columna / 4
+C 0x53C2 la capa de dibujo
+C 0x53C7 0x90: vacio, se pinta
+C 0x53CE pasos pares: no
+C 0x5368 IX: el siguiente
+C 0x536F + C
+C 0x5374 & 0x0C
+C 0x5376 + C
+C 0x537D L
+C 0x5380 & 0x78
+C 0x5382 + columna / 4
+C 0x538B 0x90: vacio, se pinta
+C 0x5392 pasos impares: no
+C 0x6560 el blanco
+C 0x6562 FILVRM
+C 0x656C 16 grupos
+C 0x656F azul claro sobre transparente
+C 0x6571 FILVRM
+C 0x6577 en 0x0C00...
+C 0x657A ...0x400 bytes, hasta 0xFF
+C 0x657D LDIRVM
+C 0x6583 en 0x1C00
+C 0x6589 LDIRVM
+C 0x658F fila 5
+C 0x6592 7 filas
+C 0x6595 LDIRVM
+C 0x659B fila 0, columna 6
+C 0x659E 19 letras
+C 0x65A1 LDIRVM
+C 0x65A7 a cifras
+C 0x65AD fila 1, columna 3
+C 0x65B0 8 cifras
+C 0x65B3 LDIRVM
+C 0x65B9 a cifras
+C 0x65BF fila 1, columna 16
+C 0x65C2 8 cifras
+C 0x65C5 LDIRVM
+C 0x65CB fila 14, columna 8
+C 0x65CE 14 letras
+C 0x65D1 LDIRVM
+C 0x65D7 fila 17, columna 11
+C 0x65DA 8
+C 0x65DD LDIRVM
+C 0x65E3 fila 20, columna 5
+C 0x65E6 22
+C 0x65E9 LDIRVM
+C 0x65EF fila 22, columna 6
+C 0x65F2 19
+C 0x4716 la unidad
+C 0x471A la pagina
+C 0x4720 DE: destino
+C 0x4721 el texto
+C 0x4724 17 letras
+C 0x4727 LDIRVM
+C 0x4730 DE
+C 0x4731 "NO."
+C 0x4734 3
+C 0x4737 LDIRVM
+C 0x473F la parte alta...
+C 0x4743 ...0-7
+C 0x4748 + pagina
+C 0x4749 WRTVRM
+C 0x474F C: decenas
+C 0x4751 10 o mas...
+C 0x4755 ...una decena
+C 0x475C + pagina
+C 0x475D B: unidades
+C 0x475E sin decenas...
+C 0x4760 ...solo la unidad
+C 0x4764 WRTVRM
+C 0x4769 la columna siguiente
+C 0x476B WRTVRM
+C 0x4771 al principio de la lista
+C 0x4774 2 sprites y el fin
+C 0x4777 LDIR
+C 0x676F DE
+C 0x6770 la fila 2...
+C 0x6774 ...- 0x40: fila 0
+C 0x6775 DE
+C 0x6779 8 letras
+C 0x6782 a cifras
+C 0x6786 la fila 2...
+C 0x678A ...+ 0x20: fila 3
+C 0x678B DE
+C 0x678F 8 cifras
+C 0x6792 LDIRVM
+C 0x6798 a cifras
+C 0x679B la fila 2
+C 0x679F - 0x20: fila 1
+C 0x67A0 DE
+C 0x67A4 8 cifras
+C 0x67A7 LDIRVM, y vuelve
+C 0x67AD 8
+C 0x67AF el blanco del marcador
+C 0x67B1 hacia atras: E1F7...E1F0
+C 0x67B3 los 8
+C 0x67B7 el byte...
+C 0x67B8 ...a 0...
+C 0x67BD siguiente
+C 0x67BE 3 como mucho
+C 0x67C2 el primero con algo
+C 0x67CC sin cero por delante: se escribe
+C 0x67D1 la baja, siempre
+C 0x67D3 siguiente byte
+C 0x67D5 los 4 bits altos
+C 0x67DB la cifra
+C 0x67DE los bajos
+C 0x67E0 la cifra
+C 0x67E2 siguiente
+C 0x67E3 los que quedan
+C 0x67EA + A
+C 0x67F3 3 bytes
+C 0x67F5 sin acarreo
+C 0x67F7 BCD
+C 0x67F9 solo el acarreo hacia arriba
+C 0x67FB el byte de mas arriba
+C 0x67FE vida extra y record
+C 0x681C 4 bytes
+C 0x681E sin acarreo
+C 0x6820 BCD
+C 0x6822 solo el acarreo
+C 0x6824 hacia arriba
+C 0x6852 el marcador de vidas
+C 0x685B 4 bytes
+C 0x685D los puntos
+C 0x6861 el siguiente
+C 0x6865 los 4 iguales
+C 0x6868 copia...
+C 0x686C ...los que quedan
+C 0x6875 vidas * 2
+C 0x6876 ninguna: el principio
+C 0x6878 hacia atras
+C 0x687C con acarreo
+C 0x6884 8 caracteres
+C 0x6887 LDIRVM
+C 0x6892 LDIRVM
+C 0x68A8 8
+C 0x68AB LDIRVM, y vuelve
+C 0x6ABE pedido
+C 0x6AC2 atendido
+C 0x6AC5 la lista del humo
+C 0x6AC8 el efecto...
+C 0x6ACB ...en marcha
+C 0x6ACD su lista
+C 0x6AD2 2 cuadros
+C 0x6AD4 la recarga
+C 0x6AD5 2
+C 0x6AA4 atendido
+C 0x6AA8 la lista
+C 0x6AAE en marcha
+C 0x6AB1 la lista: baja...
+C 0x6AB3 ...y alta
+C 0x6AB7 la recarga
+C 0x6A77 atendido
+C 0x6A7B la lista de la bandera
+C 0x6A81 en marcha
+C 0x6A84 la lista
+C 0x6A8B la recarga
+C 0x6A94 atendido
+C 0x6A98 la lista de la S
+C 0x6AE2 la lista de la alarma
+C 0x6AEB la cuenta y la recarga
+C 0x6AF0 en marcha
+C 0x6A35 la nota
+C 0x6A41 la recarga...
+C 0x6A43 ...a la cuenta
+C 0x6A46 el puntero de la nota, guardado
+C 0x6A52 + nota
+C 0x6A58 el periodo
+C 0x6A62 el volumen
+C 0x6A63 un paso mas
+C 0x6A67 al canal C
+C 0x6A6D R8 y R9 a 0
+C 0x693E el puntero
+C 0x6943 C: la nota
+C 0x694B un paso mas
+C 0x6956 aun suena
+C 0x695D guardada
+C 0x6961 la cuenta
+C 0x6965 la envolvente al principio
+C 0x6968 BC = nota
+C 0x696D + nota
+C 0x69F2 0xE551
+C 0x69F4 nada: la escala preparada
+C 0x69FC C: la nota
+C 0x6A12 + nota
+C 0x6A14 alta
+C 0x71DE + juego
+C 0x71E7 6 o mas
+C 0x71EF 3 o mas
+C 0x71F8 0xE0C1: baja
+C 0x71FD 0xE0C2: alta
+C 0x7202 0xE0C3: baja
+C 0x7207 0xE0C4: alta
+C 0x7128 baja
+C 0x712D la cuenta de nuevo
+C 0x7131 baja
+C 0x7135 la gasolina
+C 0x7140 rojo sobre negro: 0x81
+C 0x7142 WRTVRM
+C 0x7148 0x81
+C 0x714A WRTVRM
+C 0x7178 el blanco
+C 0x717A en los 8
+C 0x7181 7 o mas
+C 0x7185 al primero
+C 0x7186 a VRAM
+C 0x718E menos de 8: el resto
+C 0x7192 otro lleno, hacia atras
+C 0x719D 8
+C 0x71A0 LDIRVM
+C 0x71A9 8
+C 0x71AC LDIRVM, y vuelve
+C 0x49C5 desafio: sin humo
+C 0x49CB los pulsados a 1
+C 0x49CE ningun boton
+C 0x49D4 ya echando humo
+C 0x49DB 3 o menos: no
+C 0x49DD exactamente 3: no
+C 0x49E9 3 nubes
+C 0x49ED C = 0: arriba
+C 0x49F1 pulsado: se pide
+C 0x49F8 pulsado: se pide
+C 0x49FF pulsado: se pide
+C 0x4A06 pulsado: se pide
+C 0x4A0A HL
+C 0x4A35 C: el rumbo
+C 0x4A3A la otra
+C 0x4A43 libre: ese
+C 0x4A48 a la derecha
+C 0x4A4B libre
+C 0x4A51 a la izquierda
+C 0x4A54 libre
+C 0x4A57 tomado
+C 0x4BD7 la casilla
+C 0x4BD8 sus vecinas
+C 0x4BDB H y L como estaban
+C 0x4BE1 al mapa
+C 0x4BE2 la siguiente
+C 0x4BE9 columna 0
+C 0x4BF4 la casilla de la columna -1
+C 0x4BF5 sus vecinas
+C 0x4BF9 * 9
+C 0x4BFE a 0xED20 + fila
+C 0x4C00 la fila siguiente
+C 0x4C01 57 filas
+C 0x552F DE: la X nueva
+C 0x5530 HL
+C 0x5534 al campo Y
+C 0x5536 BC del bucle
+C 0x5539 ...alta
+C 0x5633 los laberintos
+C 0x5636 * 2
+C 0x5637 + 0xE0
+C 0x5641 0x7C + laberinto
+C 0x5644 la fila
+C 0x5649 las ya puestas: 12 - las que faltan
+C 0x564C ninguna
+C 0x564F la columna
+C 0x5655 la fila
+C 0x5659 la siguiente
+C 0x566A una menos
+C 0x5670 las rocas
+C 0x5675 cuantas
+C 0x5678 sin poner
+C 0x567C columna
+C 0x567E fila
+C 0x5681 H a 0
+C 0x5689 negativa
+C 0x56A4 negativa
+C 0x4E90 + columna
+C 0x4E96 30 por fila
+C 0x4E99 una fila de menos, que el bucle resta
+C 0x4C39 tregua: 112 pasos
+C 0x4C41 112 bytes...
+C 0x4C47 ...a 0
+C 0x4C51 0x10 por coche
+C 0x4C57 copiados
+C 0x53DB el blanco del radar
+C 0x53DF las banderas
+C 0x53E4 por coger
+C 0x53EB HL
+C 0x577A + lo que se corrio
+C 0x577B guardada: alta...
+C 0x577E ...y baja
+C 0x5781 el siguiente
+C 0x5783 los 7
+C 0x5764 DE = A...
+C 0x5768 ...con signo
+C 0x576B los 7 coches
+C 0x5751 la X baja
+C 0x5754 + lo que se corrio
+C 0x5755 guardada
+C 0x45C4 la gasolina
+C 0x45C8 acabada: ronda nueva
+C 0x45CB 3 decimas, 10 puntos
+C 0x45CE 3 veces
+C 0x45D2 la escala suena en el siguiente
+C 0x45D8 3 decimas
+C 0x45E1 +10 puntos
+C 0x45EF la gasolina
+C 0x45F3 acabada: ronda nueva
+C 0x45F6 2 decimas, 10 puntos
+C 0x45F9 4 veces
+C 0x45FD la escala suena en el siguiente
+C 0x4603 2 decimas
+C 0x4609 +10 puntos
+C 0x4617 la gasolina
+C 0x461B acabada: ronda nueva
+C 0x461E 1 decima, 10 puntos
+C 0x4621 8 veces
+C 0x4625 la escala suena en el siguiente
+C 0x462B 1 decima
+C 0x462E +10 puntos
+C 0x465F la gasolina
+C 0x4665 4 decimas, 10 puntos
+C 0x467A la gasolina
+C 0x467E acabada
+C 0x4680 3 decimas, 10 puntos
+C 0x4683 3 veces
+C 0x4687 la escala en el siguiente
+C 0x4695 la gasolina
+C 0x4699 acabada
+C 0x469B 2 decimas, 10 puntos
+C 0x469E 4 veces
+C 0x46A2 la escala en el siguiente
+C 0x46B0 la gasolina
+C 0x46B4 acabada
+C 0x46B6 1 decima, 10 puntos
+C 0x46B9 8 veces
+C 0x46BD la escala en el siguiente
+C 0x5840 C: el rumbo pedido
+C 0x5841 contra el de ahora...
+C 0x5846 ...media vuelta: no
+C 0x584B libre: tomado
+C 0x5852 la fila del jugador...
+C 0x5856 ...mas abajo: abajo
+C 0x5858 arriba o abajo

@@ -1,0 +1,12 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+
+# El arranque: la cabecera da INIT en 0x4024.
+0x4024   # INIT
+
+# La interrupcion: el arranque pone "jp 0x405B" en H.KEYI (0x402B-0x4035).
+0x405B   # interrupcion
+
+# El guion del juego: una corrutina. 0xE085 guarda por donde va; el arranque la pone en 0x4373 (0x4043) y la
+# interrupcion, cada dos cuadros, salta alli con `jp (hl)` (0x40B7). El guion cede con `call 0x40B8` / `call
+# 0x40C4`, que sacan su vuelta de la pila y la guardan en 0xE085.
+0x4373   # el guion, desde el principio
